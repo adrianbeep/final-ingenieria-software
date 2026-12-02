@@ -16,8 +16,10 @@
 #include "ui/Mensaje.h"
 #include "ui/Pantalla.h"
 #include "ui/RenderDeSelector.h"
+#include "ui/Scroll.h"
 #include "ui/Selector.h"
 #include "ui/Tabla.h"
+#include "ui/Terminal.h"
 #include "ui/Theme.h"
 
 #include <ftxui.hpp>
@@ -317,12 +319,17 @@ private:
     ftxui::Element lineaFormulario() const;
     ftxui::Element lineaConfirmacion() const;
     ftxui::Element lineaConfirmacionEjemplo() const;
-    ftxui::Element lineaListado() const;
+    ftxui::Element lineaListado(int lineasArriba);
     ftxui::Element lineaMenuVacio() const;
-    ftxui::Element lineaResultados() const;
-    ftxui::Element lineaDetalle() const;
+    ftxui::Element lineaResultados(int lineasArriba);
+    ftxui::Element lineaDetalle(int lineasArriba);
     ftxui::Element tablaDe(const std::vector<Tabla::Fila>& filas,
                            const std::vector<std::string>& cabeceras) const;
+    ftxui::Element tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                    const std::vector<std::string>& cabeceras,
+                                    int lineasArriba);
+    int lineasInferiores(bool conError = false) const;
+    void actualizarScrollLectura();
 
     // LO QUE LA PANTALLA TRATA
     //
@@ -421,6 +428,10 @@ private:
     // El turno de la operacion en curso.
     Turno _turno;
     int _idTurno = -1;
+
+    // Estado de desplazamiento vertical para vistas de lectura (listado,
+    // resultados y detalle).
+    EstadoScroll _scroll;
 };
 
 // La pantalla de turnos, lista para apilarse en la aplicacion.

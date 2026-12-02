@@ -14,8 +14,10 @@
 #include "ui/Mensaje.h"
 #include "ui/Pantalla.h"
 #include "ui/RenderDeSelector.h"
+#include "ui/Scroll.h"
 #include "ui/Selector.h"
 #include "ui/Tabla.h"
+#include "ui/Terminal.h"
 #include "ui/Theme.h"
 #include "utils/Utils.h"
 
@@ -162,8 +164,7 @@ public:
         TurnosDePersona turnos;                      // los turnos de la ficha
 
         // LAS COLUMNAS QUE MUESTRA EL BUSCADOR, por NOMBRE (no por
-        // posicion). La del id tiene que estar: es la que el buscador
-        // devuelve.
+        // posicion). El id viaja aparte en `Coincidencia::first`.
         //
         // Se buscan por nombre dentro de `cabeceras`, asi que el orden de las
         // columnas de la entidad puede cambiar sin que el buscador muestre
@@ -329,12 +330,17 @@ private:
     ftxui::Element lineaFormulario() const;
     ftxui::Element lineaConfirmacion() const;
     ftxui::Element lineaConfirmacionEjemplo() const;
-    ftxui::Element lineaListado() const;
+    ftxui::Element lineaListado(int lineasArriba);
     ftxui::Element lineaMenuVacio() const;
-    ftxui::Element lineaResultados() const;
-    ftxui::Element lineaFicha() const;
+    ftxui::Element lineaResultados(int lineasArriba);
+    ftxui::Element lineaFicha(int lineasArriba);
     ftxui::Element tablaDe(const std::vector<Tabla::Fila>& filas,
                            const std::vector<std::string>& cabeceras) const;
+    ftxui::Element tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                    const std::vector<std::string>& cabeceras,
+                                    int lineasArriba);
+    int lineasInferiores(bool conError = false) const;
+    void actualizarScrollLectura();
     std::string ayuda() const;
     std::string vacio(const std::string& queFalta) const;
 
@@ -407,6 +413,10 @@ private:
     // El criterio de busqueda elegido y las filas del resultado.
     std::size_t _criterioElegido = 0;
     std::vector<std::vector<std::string>> _filasResultado;
+
+    // Estado de desplazamiento vertical para vistas de lectura (listado,
+    // resultados y ficha).
+    EstadoScroll _scroll;
 };
 
 // ---------------------------------------------------------------------------
@@ -556,6 +566,7 @@ bool CrudPersonas<T>::esTeclaVolverConCampoVacio(const Evento& evento,
 template <class T>
 void CrudPersonas<T>::irA(Vista vista) {
     _vista = vista;
+    _scroll.reiniciar();
 }
 
 template <class T>
@@ -719,6 +730,14 @@ bool CrudPersonas<T>::manejarSelector(const Evento& evento) {
         return true;
     }
 
+    // La rueda del raton desplaza la lista visible.
+    if (evento.boton == BotonMouse::RuedaArriba || evento.boton == BotonMouse::RuedaAbajo) {
+        _selector->definirFilasVisibles(filasVisiblesParaLista(
+            Terminal::alto(), 4, lineasInferiores(!_selector->error().empty()),
+            _selector->cantidad()));
+        return _selector->aplicarEvento(evento);
+    }
+
     // EL RATON MUEVE EL RESALTADO, NO CONFIRMA
     //
     // Un clic elige la fila, pero la confirmacion es el Enter: un clic
@@ -735,6 +754,10 @@ bool CrudPersonas<T>::manejarSelector(const Evento& evento) {
         _selector->seleccionar(indice);
         return true;
     }
+
+    _selector->definirFilasVisibles(filasVisiblesParaLista(
+        Terminal::alto(), 4, lineasInferiores(!_selector->error().empty()),
+        _selector->cantidad()));
 
     // EL '0' NO ES "VOLVER" ACA
     //
@@ -791,6 +814,14 @@ bool CrudPersonas<T>::manejarBusqueda(const Evento& evento) {
         return true;
     }
 
+    // La rueda del raton desplaza la lista de coincidencias.
+    if (evento.boton == BotonMouse::RuedaArriba || evento.boton == BotonMouse::RuedaAbajo) {
+        _buscador->definirFilasVisibles(filasVisiblesParaLista(
+            Terminal::alto(), 4, lineasInferiores(!_buscador->error().empty()),
+            _buscador->cantidadDeLineas()));
+        return _buscador->aplicarEvento(evento);
+    }
+
     // EL RATON MUEVE EL RESALTADO, NO CONFIRMA
     //
     // Un clic elige la fila, pero la confirmacion es el Enter: un clic
@@ -807,6 +838,10 @@ bool CrudPersonas<T>::manejarBusqueda(const Evento& evento) {
         _buscador->seleccionar(indice);
         return true;
     }
+
+    _buscador->definirFilasVisibles(filasVisiblesParaLista(
+        Terminal::alto(), 4, lineasInferiores(!_buscador->error().empty()),
+        _buscador->cantidadDeLineas()));
 
     if (!_buscador->aplicarEvento(evento)) {
         return false;
@@ -912,8 +947,8 @@ bool CrudPersonas<T>::manejarLectura(const Evento& evento) {
         volverAtras();
         return true;
     }
-    // Las vistas de solo lectura no consumen nada mas.
-    return false;
+    actualizarScrollLectura();
+    return _scroll.manejarEvento(evento);
 }
 
 // ---------------------------------------------------------------------------
@@ -1511,6 +1546,9 @@ ftxui::Element CrudPersonas<T>::renderizar() {
             // La opcion `i` del selector queda en la fila `filaInicial + i`:
             // el hit-testing del raton lo necesita.
             _selector->definirFilaInicial(static_cast<int>(lineas.size()));
+            _selector->definirFilasVisibles(filasVisiblesParaLista(
+                Terminal::alto(), static_cast<int>(lineas.size()),
+                lineasInferiores(!_selector->error().empty()), _selector->cantidad()));
             // EL DIBUJO DE LA LISTA ES EL COMPARTIDO
             //
             // Es el mismo que usa la pantalla de turnos (ver
@@ -1533,6 +1571,9 @@ ftxui::Element CrudPersonas<T>::renderizar() {
             // La coincidencia `i` queda en la fila `filaInicial + i`: el
             // hit-testing del raton lo necesita.
             _buscador->definirFilaInicial(static_cast<int>(lineas.size()));
+            _buscador->definirFilasVisibles(filasVisiblesParaLista(
+                Terminal::alto(), static_cast<int>(lineas.size()),
+                lineasInferiores(!_buscador->error().empty()), _buscador->cantidadDeLineas()));
             for (ftxui::Element& elemento : lineasDeBuscador(_tema, *_buscador)) {
                 lineas.push_back(elemento);
             }
@@ -1563,14 +1604,14 @@ ftxui::Element CrudPersonas<T>::renderizar() {
                 _menuVacio.definirFilaInicial(static_cast<int>(lineas.size()));
                 lineas.push_back(lineaMenuVacio());
             } else {
-                lineas.push_back(lineaListado());
+                lineas.push_back(lineaListado(static_cast<int>(lineas.size())));
             }
             break;
         case Vista::Resultados:
-            lineas.push_back(lineaResultados());
+            lineas.push_back(lineaResultados(static_cast<int>(lineas.size())));
             break;
         case Vista::Ficha:
-            lineas.push_back(lineaFicha());
+            lineas.push_back(lineaFicha(static_cast<int>(lineas.size())));
             break;
     }
 
@@ -1710,7 +1751,7 @@ ftxui::Element CrudPersonas<T>::lineaConfirmacionEjemplo() const {
 }
 
 template <class T>
-ftxui::Element CrudPersonas<T>::lineaListado() const {
+ftxui::Element CrudPersonas<T>::lineaListado(int lineasArriba) {
     // LAS FILAS CON SUS ROLES
     //
     // El id va con el rol secundario, la celda del estado con el color de su
@@ -1721,7 +1762,7 @@ ftxui::Element CrudPersonas<T>::lineaListado() const {
         filas.push_back(filaDeTabla(_config.cabeceras, _config.fila(entidad),
                                     !_config.esActivo(entidad)));
     }
-    return tablaDe(filas, _config.cabeceras);
+    return tablaDeConScroll(filas, _config.cabeceras, lineasArriba);
 }
 
 template <class T>
@@ -1739,7 +1780,7 @@ ftxui::Element CrudPersonas<T>::lineaMenuVacio() const {
 }
 
 template <class T>
-ftxui::Element CrudPersonas<T>::lineaResultados() const {
+ftxui::Element CrudPersonas<T>::lineaResultados(int lineasArriba) {
     if (_filasResultado.empty()) {
         return ftxui::text("  No hay coincidencias. 0: volver al menu.");
     }
@@ -1753,12 +1794,23 @@ ftxui::Element CrudPersonas<T>::lineaResultados() const {
     for (const std::vector<std::string>& fila : _filasResultado) {
         filas.push_back(filaDeTabla(_config.cabeceras, fila));
     }
-    return tablaDe(filas, _config.cabeceras);
+    return tablaDeConScroll(filas, _config.cabeceras, lineasArriba);
 }
 
 template <class T>
-ftxui::Element CrudPersonas<T>::lineaFicha() const {
+ftxui::Element CrudPersonas<T>::lineaFicha(int lineasArriba) {
     ftxui::Elements lineas;
+
+    auto agregarTabla = [&lineas](const std::vector<Tabla::Fila>& filas,
+                                  const std::vector<std::string>& cabeceras) {
+        Tabla tabla(cabeceras);
+        for (const Tabla::Fila& fila : filas) {
+            tabla.agregarFila(fila);
+        }
+        for (ftxui::Element& linea : tabla.lineas()) {
+            lineas.push_back(std::move(linea));
+        }
+    };
 
     if (_entidad) {
         lineas.push_back(ftxui::text("  Ficha de " + _config.singular + " #"
@@ -1766,7 +1818,7 @@ ftxui::Element CrudPersonas<T>::lineaFicha() const {
         std::vector<Tabla::Fila> filas;
         filas.push_back(filaDeTabla(_config.cabeceras, _config.fila(*_entidad),
                                     !_config.esActivo(*_entidad)));
-        lineas.push_back(tablaDe(filas, _config.cabeceras));
+        agregarTabla(filas, _config.cabeceras);
         lineas.push_back(ftxui::separator());
     }
 
@@ -1781,8 +1833,8 @@ ftxui::Element CrudPersonas<T>::lineaFicha() const {
         if (filas.empty()) {
             lineas.push_back(ftxui::text("    No tiene turnos vigentes."));
         } else {
-            lineas.push_back(tablaDe(filasDeTabla(_config.turnos.cabeceras, filas),
-                                      _config.turnos.cabeceras));
+            agregarTabla(filasDeTabla(_config.turnos.cabeceras, filas),
+                         _config.turnos.cabeceras);
         }
     }
 
@@ -1792,8 +1844,8 @@ ftxui::Element CrudPersonas<T>::lineaFicha() const {
         if (filas.empty()) {
             lineas.push_back(ftxui::text("    No tiene turnos."));
         } else {
-            lineas.push_back(tablaDe(filasDeTabla(_config.turnos.cabeceras, filas),
-                                      _config.turnos.cabeceras));
+            agregarTabla(filasDeTabla(_config.turnos.cabeceras, filas),
+                         _config.turnos.cabeceras);
         }
     }
 
@@ -1808,7 +1860,8 @@ ftxui::Element CrudPersonas<T>::lineaFicha() const {
         }
     }
 
-    return ftxui::vbox(std::move(lineas));
+    return renderizarLineasConScroll(_tema, std::move(lineas), _scroll, Terminal::alto(),
+                                     lineasArriba, lineasInferiores(false));
 }
 
 template <class T>
@@ -1819,6 +1872,61 @@ ftxui::Element CrudPersonas<T>::tablaDe(const std::vector<Tabla::Fila>& filas,
         tabla.agregarFila(fila);
     }
     return tabla.renderizar();
+}
+
+template <class T>
+ftxui::Element CrudPersonas<T>::tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                                  const std::vector<std::string>& cabeceras,
+                                                  int lineasArriba) {
+    Tabla tabla(cabeceras);
+    for (const Tabla::Fila& fila : filas) {
+        tabla.agregarFila(fila);
+    }
+    const int visibles = filasVisiblesParaLista(Terminal::alto(),
+                                                lineasArriba + Tabla::LINEAS_MARCO,
+                                                lineasInferiores(false), tabla.filas());
+    _scroll.actualizar(tabla.filas(), visibles);
+    return tabla.renderizarVentana(_scroll.desplazamiento, _scroll.filasVisibles);
+}
+
+template <class T>
+int CrudPersonas<T>::lineasInferiores(bool conError) const {
+    return (conError ? 1 : 0) + (!mensajeActual().esVacio() ? 1 : 0) + 1;
+}
+
+template <class T>
+void CrudPersonas<T>::actualizarScrollLectura() {
+    const int lineasArriba = 2; // encabezado + separador
+    const int abajo = lineasInferiores(false);
+    if (_vista == Vista::Listado) {
+        const int total = static_cast<int>(_repositorio.listar().size());
+        const int visibles = filasVisiblesParaLista(
+            Terminal::alto(), lineasArriba + Tabla::LINEAS_MARCO, abajo, total);
+        _scroll.actualizar(total, visibles);
+    } else if (_vista == Vista::Resultados) {
+        const int total = static_cast<int>(_filasResultado.size());
+        const int visibles = filasVisiblesParaLista(
+            Terminal::alto(), lineasArriba + Tabla::LINEAS_MARCO, abajo, total);
+        _scroll.actualizar(total, visibles);
+    } else if (_vista == Vista::Ficha) {
+        int total = 0;
+        if (_entidad) {
+            total += 1 + Tabla::LINEAS_MARCO + 1 + 1; // titulo + tabla(1 fila) + separador
+        }
+        if (_config.turnos.vigentes) {
+            const int n = static_cast<int>(_config.turnos.vigentes(_id).size());
+            total += 1 + (n == 0 ? 1 : Tabla::LINEAS_MARCO + n);
+        }
+        if (_config.turnos.historial) {
+            const int n = static_cast<int>(_config.turnos.historial(_id).size());
+            total += 1 + (n == 0 ? 1 : Tabla::LINEAS_MARCO + n);
+        }
+        if (_config.turnos.nota && !_config.turnos.nota(_id).empty()) {
+            total += 1;
+        }
+        const int visibles = filasVisiblesParaLista(Terminal::alto(), lineasArriba, abajo, total);
+        _scroll.actualizar(total, visibles);
+    }
 }
 
 template <class T>
@@ -1859,10 +1967,10 @@ std::string CrudPersonas<T>::ayuda() const {
             if (_repositorio.listar().empty()) {
                 return "1: cargar ejemplo   2: volver   0: volver   Esc: volver";
             }
-            return "0: volver   Esc: volver";
+            return "Flechas: desplazarse   0: volver   Esc: volver";
         case Vista::Resultados:
         case Vista::Ficha:
-            return "0: volver   Esc: volver";
+            return "Flechas: desplazarse   0: volver   Esc: volver";
     }
     return "";
 }

@@ -123,9 +123,23 @@ public:
     // fila no cae sobre ninguna.
     int coincidenciaEnFila(int y, int filaInicial) const;
 
-    // La fila de la pantalla donde se dibuja la PRIMERA coincidencia.
+    // La fila de la pantalla donde se dibuja la PRIMERA coincidencia visible.
     void definirFilaInicial(int fila);
     int filaInicial() const;
+
+    // DESPLAZAMIENTO VERTICAL (SCROLL)
+    //
+    // Delega la ventana visible al `Selector` interno: `definirFilasVisibles(n)`
+    // limita cuantas coincidencias se muestran a la vez (0 = sin limite).
+    void definirFilasVisibles(int filas);
+    int filasVisibles() const;
+    int desplazamiento() const;
+    int inicioVisible() const;
+    int finVisible() const;
+    bool tieneScroll() const;
+    bool hayMasArriba() const;
+    bool hayMasAbajo() const;
+    bool desplazar(int delta);
 
 private:
     // El evento, con el foco en el TEXTO.

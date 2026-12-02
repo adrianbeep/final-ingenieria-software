@@ -342,3 +342,82 @@ TEST_CASE("el texto plano numera las doce opciones", selector_texto_plano_de_doc
     CHECK(texto.find("\n  11. Once") != std::string::npos);
     CHECK(texto.find("\n  12. Doce (elegida)") != std::string::npos);
 }
+
+TEST_CASE("el selector desplaza la ventana al navegar mas alla del alto visible",
+           selector_scroll_flechas) {
+    ui::Selector selector("Especialidad", doceOpciones());
+    selector.definirFilasVisibles(4);
+
+    CHECK(selector.tieneScroll() == true);
+    CHECK(selector.inicioVisible() == 0);
+    CHECK(selector.finVisible() == 4);
+    CHECK(selector.hayMasArriba() == false);
+    CHECK(selector.hayMasAbajo() == true);
+
+    // Mover hasta el indice 3 sigue dentro de la primera ventana [0, 4).
+    for (int i = 0; i < 3; ++i) {
+        selector.moverAbajo();
+    }
+    CHECK(selector.seleccion() == 3);
+    CHECK(selector.inicioVisible() == 0);
+    CHECK(selector.finVisible() == 4);
+
+    // Un paso mas desplaza la ventana a [1, 5).
+    selector.moverAbajo();
+    CHECK(selector.seleccion() == 4);
+    CHECK(selector.inicioVisible() == 1);
+    CHECK(selector.finVisible() == 5);
+    CHECK(selector.hayMasArriba() == true);
+    CHECK(selector.hayMasAbajo() == true);
+
+    // Ir hasta el final deja la ventana en [8, 12).
+    selector.seleccionar(11);
+    CHECK(selector.inicioVisible() == 8);
+    CHECK(selector.finVisible() == 12);
+    CHECK(selector.hayMasArriba() == true);
+    CHECK(selector.hayMasAbajo() == false);
+
+    // Subir por encima del inicio visible vuelve a desplazar hacia arriba.
+    selector.seleccionar(0);
+    CHECK(selector.inicioVisible() == 0);
+    CHECK(selector.finVisible() == 4);
+}
+
+TEST_CASE("la rueda del raton desplaza el selector y el hit-testing respeta el scroll",
+           selector_scroll_rueda_y_hit_testing) {
+    ui::Selector selector("Especialidad", doceOpciones());
+    selector.definirFilaInicial(4);
+    selector.definirFilasVisibles(4);
+
+    ui::Evento ruedaAbajo;
+    ruedaAbajo.boton = ui::BotonMouse::RuedaAbajo;
+    ruedaAbajo.x = 2;
+    ruedaAbajo.y = 5;
+
+    CHECK(selector.aplicarEvento(ruedaAbajo) == true);
+    CHECK(selector.aplicarEvento(ruedaAbajo) == true);
+    CHECK(selector.inicioVisible() == 2);
+    CHECK(selector.finVisible() == 6);
+
+    // La fila 4 ahora muestra la opcion de indice 2 ("3. Tres") y la 7 la 5 ("6. Seis").
+    CHECK(selector.opcionEnFila(4, 4) == 2);
+    CHECK(selector.opcionEnFila(7, 4) == 5);
+    // La fila 8 queda fuera de la ventana visible (es el indicador de scroll).
+    CHECK(selector.opcionEnFila(8, 4) == -1);
+
+    // Desplazar arriba vuelve al tope y no pasa de 0.
+    ui::Evento ruedaArriba;
+    ruedaArriba.boton = ui::BotonMouse::RuedaArriba;
+    ruedaArriba.x = 2;
+    ruedaArriba.y = 5;
+    for (int i = 0; i < 5; ++i) {
+        CHECK(selector.aplicarEvento(ruedaArriba) == true);
+    }
+    CHECK(selector.inicioVisible() == 0);
+
+    // Reemplazar opciones reinicia el desplazamiento.
+    selector.desplazar(3);
+    CHECK(selector.desplazamiento() == 3);
+    selector.setOpciones(doceOpciones());
+    CHECK(selector.desplazamiento() == 0);
+}

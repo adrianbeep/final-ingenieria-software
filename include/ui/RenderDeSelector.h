@@ -2,6 +2,7 @@
 
 #include "ui/Buscador.h"
 #include "ui/ColorFtxui.h"
+#include "ui/Scroll.h"
 #include "ui/Selector.h"
 #include "ui/Theme.h"
 
@@ -70,29 +71,41 @@ inline ftxui::Element lineaDeOpcion(const Theme& tema, const std::string& numero
 
 } // namespace detalle
 
-// Las lineas de un SELECTOR: una por opcion, con la elegida invertida.
+// Las lineas de un SELECTOR: la ventana visible (una por opcion, con la
+// elegida invertida) mas el indicador de scroll si la lista desborda.
 inline std::vector<ftxui::Element> lineasDeSelector(const Theme& tema,
                                                       const Selector& selector) {
     std::vector<ftxui::Element> lineas;
-    lineas.reserve(static_cast<std::size_t>(selector.cantidad()));
-    for (int i = 0; i < selector.cantidad(); ++i) {
+    const int inicio = selector.inicioVisible();
+    const int fin = selector.finVisible();
+    lineas.reserve(static_cast<std::size_t>(fin - inicio) + (selector.tieneScroll() ? 1u : 0u));
+    for (int i = inicio; i < fin; ++i) {
         const std::size_t indice = static_cast<std::size_t>(i);
         lineas.push_back(detalle::lineaDeOpcion(tema, std::to_string(i + 1),
                                                  selector.opciones()[indice],
                                                  i == selector.seleccion()));
     }
+    if (selector.tieneScroll()) {
+        lineas.push_back(lineaIndicadorScroll(tema, inicio, fin, selector.cantidad()));
+    }
     return lineas;
 }
 
-// Las lineas de un BUSCADOR: una por coincidencia, con la elegida invertida.
+// Las lineas de un BUSCADOR: la ventana visible (una por coincidencia, con la
+// elegida invertida) mas el indicador de scroll si la lista desborda.
 inline std::vector<ftxui::Element> lineasDeBuscador(const Theme& tema,
                                                      const Buscador& buscador) {
     std::vector<ftxui::Element> lineas;
-    lineas.reserve(static_cast<std::size_t>(buscador.cantidadDeLineas()));
-    for (int i = 0; i < buscador.cantidadDeLineas(); ++i) {
+    const int inicio = buscador.inicioVisible();
+    const int fin = buscador.finVisible();
+    lineas.reserve(static_cast<std::size_t>(fin - inicio) + (buscador.tieneScroll() ? 1u : 0u));
+    for (int i = inicio; i < fin; ++i) {
         lineas.push_back(detalle::lineaDeOpcion(tema, std::to_string(i + 1),
                                                  buscador.lineaDe(i),
                                                  i == buscador.seleccion()));
+    }
+    if (buscador.tieneScroll()) {
+        lineas.push_back(lineaIndicadorScroll(tema, inicio, fin, buscador.cantidadDeLineas()));
     }
     return lineas;
 }

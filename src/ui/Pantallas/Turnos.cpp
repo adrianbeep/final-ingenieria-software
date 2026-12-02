@@ -354,6 +354,19 @@ std::vector<std::string> filaDe(const Turno& turno, RepositorioPacientes& pacien
             estadoATexto(turno.getEstado())};
 }
 
+// LA FILA DE UN TURNO EN EL BUSCADOR
+//
+// Muestra fecha, hora, paciente, medico y estado (sin id): el id viaja en
+// `Coincidencia::first` para no competir con el numero posicional de la lista.
+std::vector<std::string> filaDelBuscadorDe(const Turno& turno, RepositorioPacientes& pacientes,
+                                           RepositorioMedicos& medicos) {
+    return {turno.getFecha().aTexto(),
+            turno.getHora().aTexto(),
+            nombreDelPaciente(turno.getIdPaciente(), pacientes),
+            nombreDelMedico(turno.getIdMedico(), medicos),
+            estadoATexto(turno.getEstado())};
+}
+
 // LA FILA DE UN TURNO EN LA FICHA
 //
 // Son los DIEZ campos de la especificacion, en el orden de
@@ -534,6 +547,7 @@ std::string PantallaTurnos::titulo() const {
 
 void PantallaTurnos::irA(Vista vista) {
     _vista = vista;
+    _scroll.reiniciar();
 }
 
 void PantallaTurnos::volverAtras() {
@@ -755,6 +769,14 @@ bool PantallaTurnos::manejarSelector(const Evento& evento) {
         return true;
     }
 
+    // La rueda del raton desplaza la lista visible.
+    if (evento.boton == BotonMouse::RuedaArriba || evento.boton == BotonMouse::RuedaAbajo) {
+        _selector->definirFilasVisibles(filasVisiblesParaLista(
+            Terminal::alto(), 4, lineasInferiores(!_selector->error().empty()),
+            _selector->cantidad()));
+        return _selector->aplicarEvento(evento);
+    }
+
     // EL RATON MUEVE EL RESALTADO, NO CONFIRMA
     //
     // Un clic elige la fila, pero la confirmacion es el Enter: un clic
@@ -771,6 +793,10 @@ bool PantallaTurnos::manejarSelector(const Evento& evento) {
         _selector->seleccionar(indice);
         return true;
     }
+
+    _selector->definirFilasVisibles(filasVisiblesParaLista(
+        Terminal::alto(), 4, lineasInferiores(!_selector->error().empty()),
+        _selector->cantidad()));
 
     // EL '0' NO ES "VOLVER" ACA
     //
@@ -827,6 +853,14 @@ bool PantallaTurnos::manejarBusqueda(const Evento& evento) {
         return true;
     }
 
+    // La rueda del raton desplaza la lista de coincidencias.
+    if (evento.boton == BotonMouse::RuedaArriba || evento.boton == BotonMouse::RuedaAbajo) {
+        _buscador->definirFilasVisibles(filasVisiblesParaLista(
+            Terminal::alto(), 4, lineasInferiores(!_buscador->error().empty()),
+            _buscador->cantidadDeLineas()));
+        return _buscador->aplicarEvento(evento);
+    }
+
     // EL RATON MUEVE EL RESALTADO, NO CONFIRMA
     //
     // Un clic elige la fila, pero la confirmacion es el Enter: un clic
@@ -843,6 +877,10 @@ bool PantallaTurnos::manejarBusqueda(const Evento& evento) {
         _buscador->seleccionar(indice);
         return true;
     }
+
+    _buscador->definirFilasVisibles(filasVisiblesParaLista(
+        Terminal::alto(), 4, lineasInferiores(!_buscador->error().empty()),
+        _buscador->cantidadDeLineas()));
 
     if (!_buscador->aplicarEvento(evento)) {
         return false;
@@ -1023,8 +1061,8 @@ bool PantallaTurnos::manejarLectura(const Evento& evento) {
         volverAtras();
         return true;
     }
-    // Las vistas de solo lectura no consumen nada mas.
-    return false;
+    actualizarScrollLectura();
+    return _scroll.manejarEvento(evento);
 }
 
 // ---------------------------------------------------------------------------
@@ -1462,12 +1500,12 @@ std::vector<Buscador::Coincidencia> PantallaTurnos::coincidenciasDelBuscador(
         } else if (!laFilaContiene(turno, buscado)) {
             continue;
         }
-        // LA COINCIDENCIA DEVUELVE EL ID CON LA FILA DE LA LISTA
+        // LA COINCIDENCIA DEVUELVE EL ID CON LA FILA DEL BUSCADOR
         //
-        // Las celdas son las SEIS de `filaDe` (id, fecha, hora, paciente,
-        // medico y estado): son las que hacen falta para reconocer el turno
-        // en una linea.
-        coincidencias.push_back({turno.getId(), filaDe(turno, _pacientes, _medicos)});
+        // Las celdas son fecha, hora, paciente, medico y estado (sin id, que
+        // viaja en `first`): son las que hacen falta para reconocer el turno
+        // en una linea sin confundir el id con el numero posicional.
+        coincidencias.push_back({turno.getId(), filaDelBuscadorDe(turno, _pacientes, _medicos)});
     }
     return coincidencias;
 }
@@ -2055,6 +2093,59 @@ ftxui::Element PantallaTurnos::tablaDe(const std::vector<Tabla::Fila>& filas,
     return tabla.renderizar();
 }
 
+ftxui::Element PantallaTurnos::tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                                const std::vector<std::string>& cabeceras,
+                                                int lineasArriba) {
+    Tabla tabla(cabeceras);
+    for (const Tabla::Fila& fila : filas) {
+        tabla.agregarFila(fila);
+    }
+    const int visibles = filasVisiblesParaLista(Terminal::alto(),
+                                                lineasArriba + Tabla::LINEAS_MARCO,
+                                                lineasInferiores(false), tabla.filas());
+    _scroll.actualizar(tabla.filas(), visibles);
+    return tabla.renderizarVentana(_scroll.desplazamiento, _scroll.filasVisibles);
+}
+
+int PantallaTurnos::lineasInferiores(bool conError) const {
+    return (conError ? 1 : 0) + (!mensajeActual().esVacio() ? 1 : 0) + 1;
+}
+
+void PantallaTurnos::actualizarScrollLectura() {
+    const int lineasArriba = 2; // encabezado + separador
+    const int abajo = lineasInferiores(false);
+    if (_vista == Vista::Listado) {
+        const int total = static_cast<int>(_turnos.listar().size());
+        const int visibles = filasVisiblesParaLista(
+            Terminal::alto(), lineasArriba + Tabla::LINEAS_MARCO, abajo, total);
+        _scroll.actualizar(total, visibles);
+    } else if (_vista == Vista::Resultados) {
+        const int total = static_cast<int>(_filasResultado.size());
+        const int visibles = filasVisiblesParaLista(
+            Terminal::alto(), lineasArriba + Tabla::LINEAS_MARCO, abajo, total);
+        _scroll.actualizar(total, visibles);
+    } else if (_vista == Vista::Detalle) {
+        int total = 1 + Tabla::LINEAS_MARCO + 1; // titulo + tabla(1 fila)
+        if (!avisoDeEspecialidad(_turno, _medicos).empty()) {
+            total += 1;
+        }
+        if (_turno.getIdTurnoReemplazante() != -1) {
+            total += 1;
+            Turno reemplazo;
+            if (_turnos.buscarPorId(_turno.getIdTurnoReemplazante(), reemplazo)) {
+                total += 1;
+            }
+        }
+        for (const Turno& otro : _turnos.listar()) {
+            if (otro.getIdTurnoReemplazante() == _turno.getId()) {
+                total += 1;
+            }
+        }
+        const int visibles = filasVisiblesParaLista(Terminal::alto(), lineasArriba, abajo, total);
+        _scroll.actualizar(total, visibles);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // LO QUE LA PANTALLA TRATA
 //
@@ -2129,7 +2220,7 @@ std::string PantallaTurnos::textoDeLoElegido() const {
     return salida;
 }
 
-ftxui::Element PantallaTurnos::lineaListado() const {
+ftxui::Element PantallaTurnos::lineaListado(int lineasArriba) {
     // LAS FILAS CON SUS ROLES
     //
     // El id va con el rol secundario y la celda del estado con el color de su
@@ -2138,7 +2229,7 @@ ftxui::Element PantallaTurnos::lineaListado() const {
     for (const Turno& turno : _turnos.listar()) {
         filas.push_back(filaDeTabla(cabecerasDeTurno(), filaDe(turno, _pacientes, _medicos)));
     }
-    return tablaDe(filas, cabecerasDeTurno());
+    return tablaDeConScroll(filas, cabecerasDeTurno(), lineasArriba);
 }
 
 ftxui::Element PantallaTurnos::lineaMenuVacio() const {
@@ -2154,7 +2245,7 @@ ftxui::Element PantallaTurnos::lineaMenuVacio() const {
     return ftxui::vbox(std::move(lineas));
 }
 
-ftxui::Element PantallaTurnos::lineaResultados() const {
+ftxui::Element PantallaTurnos::lineaResultados(int lineasArriba) {
     if (_filasResultado.empty()) {
         return ftxui::text("  No hay coincidencias. 0: volver al menu.");
     }
@@ -2162,10 +2253,11 @@ ftxui::Element PantallaTurnos::lineaResultados() const {
     //
     // La celda del estado va con el color de su estado: un turno cancelado
     // se ve de un vistazo, sin leer la palabra.
-    return tablaDe(filasDeTabla(cabecerasDeTurno(), _filasResultado), cabecerasDeTurno());
+    return tablaDeConScroll(filasDeTabla(cabecerasDeTurno(), _filasResultado), cabecerasDeTurno(),
+                            lineasArriba);
 }
 
-ftxui::Element PantallaTurnos::lineaDetalle() const {
+ftxui::Element PantallaTurnos::lineaDetalle(int lineasArriba) {
     ftxui::Elements lineas;
 
     lineas.push_back(ftxui::text("  Ficha de turno #" + std::to_string(_turno.getId())));
@@ -2174,10 +2266,12 @@ ftxui::Element PantallaTurnos::lineaDetalle() const {
     //
     // Todos los campos del turno, en las diez columnas de la
     // especificacion.
-    std::vector<Tabla::Fila> filas;
-    filas.push_back(
+    Tabla tabla(cabecerasCompletasDeTurno());
+    tabla.agregarFila(
         filaDeTabla(cabecerasCompletasDeTurno(), filaCompletaDe(_turno, _pacientes, _medicos)));
-    lineas.push_back(tablaDe(filas, cabecerasCompletasDeTurno()));
+    for (ftxui::Element& linea : tabla.lineas()) {
+        lineas.push_back(std::move(linea));
+    }
 
     // EL AVISO DE LA ESPECIALIDAD
     //
@@ -2212,7 +2306,8 @@ ftxui::Element PantallaTurnos::lineaDetalle() const {
         }
     }
 
-    return ftxui::vbox(std::move(lineas));
+    return renderizarLineasConScroll(_tema, std::move(lineas), _scroll, Terminal::alto(),
+                                     lineasArriba, lineasInferiores(false));
 }
 
 std::string PantallaTurnos::vacio(const std::string& queFalta) const {
@@ -2251,6 +2346,9 @@ ftxui::Element PantallaTurnos::renderizar() {
             // La coincidencia `i` queda en la fila `filaInicial + i`: el
             // hit-testing del raton lo necesita.
             _buscador->definirFilaInicial(static_cast<int>(lineas.size()));
+            _buscador->definirFilasVisibles(filasVisiblesParaLista(
+                Terminal::alto(), static_cast<int>(lineas.size()),
+                lineasInferiores(!_buscador->error().empty()), _buscador->cantidadDeLineas()));
             // EL DIBUJO DE LA LISTA ES EL COMPARTIDO
             //
             // Es el mismo que usa el motor CRUD (ver `ui/RenderDeSelector.h`):
@@ -2276,6 +2374,9 @@ ftxui::Element PantallaTurnos::renderizar() {
             // La opcion `i` del selector queda en la fila `filaInicial + i`:
             // el hit-testing del raton lo necesita.
             _selector->definirFilaInicial(static_cast<int>(lineas.size()));
+            _selector->definirFilasVisibles(filasVisiblesParaLista(
+                Terminal::alto(), static_cast<int>(lineas.size()),
+                lineasInferiores(!_selector->error().empty()), _selector->cantidad()));
             // EL DIBUJO DE LA LISTA ES EL COMPARTIDO
             //
             // Es el mismo que usa el motor CRUD (ver `ui/RenderDeSelector.h`):
@@ -2308,7 +2409,7 @@ ftxui::Element PantallaTurnos::renderizar() {
                 _menuVacio.definirFilaInicial(static_cast<int>(lineas.size()));
                 lineas.push_back(lineaMenuVacio());
             } else {
-                lineas.push_back(lineaListado());
+                lineas.push_back(lineaListado(static_cast<int>(lineas.size())));
             }
             break;
         case Vista::Criterio:
@@ -2324,10 +2425,10 @@ ftxui::Element PantallaTurnos::renderizar() {
             lineas.push_back(lineaCampo(*_campoValor, true));
             break;
         case Vista::Resultados:
-            lineas.push_back(lineaResultados());
+            lineas.push_back(lineaResultados(static_cast<int>(lineas.size())));
             break;
         case Vista::Detalle:
-            lineas.push_back(lineaDetalle());
+            lineas.push_back(lineaDetalle(static_cast<int>(lineas.size())));
             break;
     }
 
@@ -2387,10 +2488,10 @@ std::string PantallaTurnos::ayuda() const {
             if (_turnos.listar().empty()) {
                 return "1: cargar ejemplo   2: volver   0: volver   Esc: volver";
             }
-            return "0: volver   Esc: volver";
+            return "Flechas: desplazarse   0: volver   Esc: volver";
         case Vista::Resultados:
         case Vista::Detalle:
-            return "0: volver   Esc: volver";
+            return "Flechas: desplazarse   0: volver   Esc: volver";
     }
     return "";
 }

@@ -1,5 +1,6 @@
 #include "ui/Selector.h"
 
+#include <algorithm>
 #include <cctype>
 #include <string>
 #include <utility>
@@ -35,6 +36,7 @@ bool Selector::moverArriba() {
         return false;
     }
     --_seleccion;
+    asegurarSeleccionVisible();
     return true;
 }
 
@@ -44,11 +46,22 @@ bool Selector::moverAbajo() {
         return false;
     }
     ++_seleccion;
+    asegurarSeleccionVisible();
     return true;
 }
 
 bool Selector::aplicarEvento(const Evento& evento) {
-    // EL RATON NO LO MANEJA EL SELECTOR
+    // La rueda del raton desplaza la ventana visible.
+    if (evento.boton == BotonMouse::RuedaArriba) {
+        desplazar(-1);
+        return true;
+    }
+    if (evento.boton == BotonMouse::RuedaAbajo) {
+        desplazar(1);
+        return true;
+    }
+
+    // EL CLIC DEL RATON NO LO MANEJA EL SELECTOR
     //
     // El hit-testing lo hace la pantalla, que es la que sabe en que fila
     // dibujo cada opcion (con `opcionEnFila`).
@@ -108,6 +121,7 @@ void Selector::seleccionar(int indice) {
         return;
     }
     _seleccion = indice;
+    asegurarSeleccionVisible();
 }
 
 int Selector::cantidad() const {
@@ -122,6 +136,7 @@ void Selector::setOpciones(std::vector<std::string> opciones) {
     // error tambien: describia la lista anterior.
     _opciones = std::move(opciones);
     _seleccion = 0;
+    _desplazamiento = 0;
     _numeroDigitado.clear();
     _error.clear();
 }
@@ -143,7 +158,13 @@ const std::string& Selector::numeroDigitado() const {
 }
 
 int Selector::opcionEnFila(int y, int filaInicial) const {
-    const int indice = y - filaInicial;
+    const int filaRelativa = y - filaInicial;
+    const int inicio = inicioVisible();
+    const int visibles = finVisible() - inicio;
+    if (filaRelativa < 0 || filaRelativa >= visibles) {
+        return -1;
+    }
+    const int indice = inicio + filaRelativa;
     if (indice < 0 || indice >= static_cast<int>(_opciones.size())) {
         return -1;
     }
@@ -156,6 +177,61 @@ void Selector::definirFilaInicial(int fila) {
 
 int Selector::filaInicial() const {
     return _filaInicial;
+}
+
+void Selector::definirFilasVisibles(int filas) {
+    const int nuevo = filas > 0 ? filas : 0;
+    if (nuevo == _filasVisibles) {
+        limitarDesplazamiento();
+        return;
+    }
+    _filasVisibles = nuevo;
+    asegurarSeleccionVisible();
+}
+
+int Selector::filasVisibles() const {
+    return _filasVisibles;
+}
+
+int Selector::desplazamiento() const {
+    return _desplazamiento;
+}
+
+int Selector::inicioVisible() const {
+    if (!tieneScroll()) {
+        return 0;
+    }
+    return std::min(std::max(0, _desplazamiento), maximoDesplazamiento());
+}
+
+int Selector::finVisible() const {
+    const int total = cantidad();
+    if (total <= 0) {
+        return 0;
+    }
+    if (!tieneScroll()) {
+        return total;
+    }
+    return std::min(total, inicioVisible() + _filasVisibles);
+}
+
+bool Selector::tieneScroll() const {
+    return _filasVisibles > 0 && cantidad() > _filasVisibles;
+}
+
+bool Selector::hayMasArriba() const {
+    return tieneScroll() && inicioVisible() > 0;
+}
+
+bool Selector::hayMasAbajo() const {
+    return tieneScroll() && finVisible() < cantidad();
+}
+
+bool Selector::desplazar(int delta) {
+    const int anterior = _desplazamiento;
+    _desplazamiento += delta;
+    limitarDesplazamiento();
+    return _desplazamiento != anterior;
 }
 
 std::string Selector::lineaDe(int indice, bool elegida) const {
@@ -218,8 +294,38 @@ void Selector::confirmar() {
     }
 
     _seleccion = numero - 1;
+    asegurarSeleccionVisible();
     _numeroDigitado.clear();
     _error.clear();
+}
+
+int Selector::maximoDesplazamiento() const {
+    if (_filasVisibles <= 0 || cantidad() <= _filasVisibles) {
+        return 0;
+    }
+    return cantidad() - _filasVisibles;
+}
+
+void Selector::limitarDesplazamiento() {
+    const int maximo = maximoDesplazamiento();
+    if (_desplazamiento < 0) {
+        _desplazamiento = 0;
+    } else if (_desplazamiento > maximo) {
+        _desplazamiento = maximo;
+    }
+}
+
+void Selector::asegurarSeleccionVisible() {
+    if (_filasVisibles <= 0) {
+        _desplazamiento = 0;
+        return;
+    }
+    if (_seleccion < _desplazamiento) {
+        _desplazamiento = _seleccion;
+    } else if (_seleccion >= _desplazamiento + _filasVisibles) {
+        _desplazamiento = _seleccion - _filasVisibles + 1;
+    }
+    limitarDesplazamiento();
 }
 
 int Selector::numeroDe(const std::string& texto) const {

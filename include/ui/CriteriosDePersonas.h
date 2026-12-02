@@ -87,10 +87,10 @@ inline std::vector<std::string> filaDePaciente(const Paciente& paciente) {
 //
 // Las columnas que muestra el buscador son las que AYUDAN a reconocer a la
 // persona: el apellido y el nombre (que es como se la llama) y el dni (que es
-// lo que la distingue de los homonimos). El id va primero: es lo que el
-// buscador devuelve.
+// lo que la distingue de los homonimos). El id viaja aparte en la coincidencia
+// (`Coincidencia::first`) para no competir con el numero posicional de la lista.
 inline const std::vector<std::string>& columnasDelBuscadorDePacientes() {
-    static const std::vector<std::string> columnas = {"id", "apellido", "nombre", "dni"};
+    static const std::vector<std::string> columnas = {"apellido", "nombre", "dni"};
     return columnas;
 }
 
@@ -140,9 +140,10 @@ inline std::vector<std::string> filaDeMedico(const Medico& medico) {
 // Las columnas que muestra el buscador son las que AYUDAN a reconocer al
 // medico: el apellido y el nombre, la especialidad (que es lo que distingue a
 // dos medicos con el mismo nombre) y el legajo (que es lo que lo identifica).
-// El id va primero: es lo que el buscador devuelve.
+// El id viaja aparte en la coincidencia (`Coincidencia::first`) para no
+// competir con el numero posicional de la lista.
 inline const std::vector<std::string>& columnasDelBuscadorDeMedicos() {
-    static const std::vector<std::string> columnas = {"id", "apellido", "nombre", "especialidad",
+    static const std::vector<std::string> columnas = {"apellido", "nombre", "especialidad",
                                                         "legajo"};
     return columnas;
 }

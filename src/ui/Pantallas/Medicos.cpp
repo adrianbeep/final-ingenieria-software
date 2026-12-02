@@ -223,7 +223,7 @@ CrudPersonas<Medico>::Config configDeMedicos(RepositorioMedicos& repositorio,
     // Las columnas que muestra el buscador son las que AYUDAN a reconocer al
     // medico: el apellido y el nombre, la especialidad (que es lo que
     // distingue a dos medicos con el mismo nombre) y el legajo (que es lo que
-    // lo identifica). El id va primero: es lo que el buscador devuelve.
+    // lo identifica). El id viaja en la coincidencia, no en la fila mostrada.
     config.columnasBuscador = columnasDelBuscadorDeMedicos();
     config.pistaBuscador = pistaDelBuscadorDeMedicos();
 

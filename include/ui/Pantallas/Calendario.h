@@ -13,7 +13,9 @@
 #include "ui/Mensaje.h"
 #include "ui/Mes.h"
 #include "ui/Pantalla.h"
+#include "ui/Scroll.h"
 #include "ui/Tabla.h"
+#include "ui/Terminal.h"
 #include "ui/Theme.h"
 
 #include <ftxui.hpp>
@@ -163,10 +165,15 @@ private:
     ftxui::Element lineaBordeGrilla() const;
     ftxui::Element lineaCabeceraGrilla() const;
     ftxui::Element filaDeGrilla(const FilaDeGrilla& fila) const;
-    ftxui::Element lineaDetalle() const;
-    ftxui::Element lineaAgenda() const;
+    ftxui::Element lineaDetalle(int lineasArriba);
+    ftxui::Element lineaAgenda(int lineasArriba);
     ftxui::Element tablaDe(const std::vector<Tabla::Fila>& filas,
                            const std::vector<std::string>& cabeceras) const;
+    ftxui::Element tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                    const std::vector<std::string>& cabeceras,
+                                    int lineasArriba);
+    int lineasInferiores() const;
+    void actualizarScrollTabla();
     std::string ayuda() const;
 
     // --- El texto plano (lo que se ve sin terminal) ---
@@ -233,6 +240,9 @@ private:
 
     // Lo que se dice cuando el dia no tiene turnos.
     std::string _mensajeVacio;
+
+    // Estado de desplazamiento vertical para las tablas de detalle y agenda.
+    EstadoScroll _scroll;
 };
 
 // La pantalla de calendario, lista para apilarse en la aplicacion.

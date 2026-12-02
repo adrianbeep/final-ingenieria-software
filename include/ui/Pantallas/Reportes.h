@@ -13,8 +13,10 @@
 #include "ui/Mensaje.h"
 #include "ui/Pantalla.h"
 #include "ui/RenderDeSelector.h"
+#include "ui/Scroll.h"
 #include "ui/Selector.h"
 #include "ui/Tabla.h"
+#include "ui/Terminal.h"
 #include "ui/Theme.h"
 
 #include <ftxui.hpp>
@@ -175,11 +177,16 @@ private:
     ftxui::Element lineaCampo(const Campo& campo) const;
     ftxui::Element lineaError(const std::string& texto) const;
     ftxui::Element lineaMensaje() const;
-    ftxui::Element lineaResultado() const;
-    ftxui::Element lineaBajas() const;
-    ftxui::Element lineaOcupacion() const;
+    ftxui::Element lineaResultado(int lineasArriba);
+    ftxui::Element lineaBajas(int lineasArriba);
+    ftxui::Element lineaOcupacion(int lineasArriba);
     ftxui::Element tablaDe(const std::vector<Tabla::Fila>& filas,
                            const std::vector<std::string>& cabeceras) const;
+    ftxui::Element tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                    const std::vector<std::string>& cabeceras,
+                                    int lineasArriba);
+    int lineasInferiores(bool conError = false) const;
+    void actualizarScrollLectura();
     std::string ayuda() const;
 
     // --- El texto plano (lo que se ve sin terminal) ---
@@ -218,6 +225,10 @@ private:
     // Los pacientes dados de baja y los medicos dados de baja.
     TablaDeBaja _tablaPacientes;
     TablaDeBaja _tablaMedicos;
+
+    // Estado de desplazamiento vertical para vistas de lectura (resultado,
+    // ocupacion y bajas).
+    EstadoScroll _scroll;
 };
 
 // La pantalla de reportes, lista para apilarse en la aplicacion.

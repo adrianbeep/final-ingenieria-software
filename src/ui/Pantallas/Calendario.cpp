@@ -430,6 +430,7 @@ std::string PantallaCalendario::titulo() const {
 
 void PantallaCalendario::irA(Vista vista) {
     _vista = vista;
+    _scroll.reiniciar();
 }
 
 void PantallaCalendario::volverAtras() {
@@ -677,8 +678,8 @@ bool PantallaCalendario::manejarDetalle(const Evento& evento) {
         volverAtras();
         return true;
     }
-    // Las vistas de solo lectura no consumen nada mas.
-    return false;
+    actualizarScrollTabla();
+    return _scroll.manejarEvento(evento);
 }
 
 void PantallaCalendario::iniciarDetalleDelDia() {
@@ -735,7 +736,8 @@ bool PantallaCalendario::manejarAgenda(const Evento& evento) {
         moverDia(1);
         return true;
     }
-    return false;
+    actualizarScrollTabla();
+    return _scroll.manejarEvento(evento);
 }
 
 void PantallaCalendario::iniciarAgenda() {
@@ -783,6 +785,7 @@ void PantallaCalendario::moverDia(int delta) {
     }
 
     _diaAgenda = fechaDesdeNumeroDeDia(numero);
+    _scroll.reiniciar();
     armarAgenda();
     avisarExito(std::to_string(_filas.size()) + " turno(s) el " + _diaAgenda.aTexto() + ".");
 }
@@ -980,13 +983,39 @@ ftxui::Element PantallaCalendario::tablaDe(const std::vector<Tabla::Fila>& filas
     return tabla.renderizar();
 }
 
+ftxui::Element PantallaCalendario::tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                                    const std::vector<std::string>& cabeceras,
+                                                    int lineasArriba) {
+    Tabla tabla(cabeceras);
+    for (const Tabla::Fila& fila : filas) {
+        tabla.agregarFila(fila);
+    }
+    const int visibles = filasVisiblesParaLista(Terminal::alto(),
+                                                lineasArriba + Tabla::LINEAS_MARCO,
+                                                lineasInferiores(), tabla.filas());
+    _scroll.actualizar(tabla.filas(), visibles);
+    return tabla.renderizarVentana(_scroll.desplazamiento, _scroll.filasVisibles);
+}
+
+int PantallaCalendario::lineasInferiores() const {
+    return (!mensajeActual().esVacio() ? 1 : 0) + 1;
+}
+
+void PantallaCalendario::actualizarScrollTabla() {
+    const int lineasArriba = 3; // encabezado + separador + subtitulo del dia
+    const int total = static_cast<int>(_filas.size());
+    const int visibles = filasVisiblesParaLista(
+        Terminal::alto(), lineasArriba + Tabla::LINEAS_MARCO, lineasInferiores(), total);
+    _scroll.actualizar(total, visibles);
+}
+
 // EL DETALLE DEL DIA
 //
 // EL ESTADO VACIO TIENE SALIDA
 //
 // Un mensaje que dice "no hay nada" y no dice como volver deja al usuario
 // atrapado: el mensaje dice las dos cosas.
-ftxui::Element PantallaCalendario::lineaDetalle() const {
+ftxui::Element PantallaCalendario::lineaDetalle(int lineasArriba) {
     if (_filas.empty()) {
         return ftxui::text("  " + _mensajeVacio);
     }
@@ -994,15 +1023,15 @@ ftxui::Element PantallaCalendario::lineaDetalle() const {
     //
     // La celda del estado va con el color de su estado: se ve de un vistazo
     // que turnos estan cancelados.
-    return tablaDe(filasDeTabla(_cabeceras, _filas), _cabeceras);
+    return tablaDeConScroll(filasDeTabla(_cabeceras, _filas), _cabeceras, lineasArriba);
 }
 
 // LA AGENDA DEL DIA
-ftxui::Element PantallaCalendario::lineaAgenda() const {
+ftxui::Element PantallaCalendario::lineaAgenda(int lineasArriba) {
     if (_filas.empty()) {
         return ftxui::text("  " + _mensajeVacio);
     }
-    return tablaDe(filasDeTabla(_cabeceras, _filas), _cabeceras);
+    return tablaDeConScroll(filasDeTabla(_cabeceras, _filas), _cabeceras, lineasArriba);
 }
 
 std::string PantallaCalendario::ayuda() const {
@@ -1021,9 +1050,9 @@ std::string PantallaCalendario::ayuda() const {
         case Vista::Grilla:
             return "Flechas: mes anterior / mes siguiente   0: volver   Esc: volver";
         case Vista::Detalle:
-            return "0: volver   Esc: volver";
+            return "Flechas: desplazarse   0: volver   Esc: volver";
         case Vista::Agenda:
-            return "Flechas: dia anterior / dia siguiente   0: volver   Esc: volver";
+            return "Izq/Der: dia   Arr/Abj: desplazarse   0: volver   Esc: volver";
     }
     return "";
 }
@@ -1075,7 +1104,7 @@ ftxui::Element PantallaCalendario::renderizar() {
             break;
         case Vista::Detalle:
             lineas.push_back(ftxui::text("  Turnos del " + _fechaDelDetalle.aTexto()));
-            lineas.push_back(lineaDetalle());
+            lineas.push_back(lineaDetalle(static_cast<int>(lineas.size())));
             break;
         case Vista::Agenda:
             // EL DIA DE LA SEMANA LO DICE EL DOMINIO
@@ -1084,7 +1113,7 @@ ftxui::Element PantallaCalendario::renderizar() {
             // determinista (no sale del reloj del sistema).
             lineas.push_back(ftxui::text("  Agenda del " + _diaAgenda.aTexto() + " ("
                                          + Fecha::nombreDiaSemana(_diaAgenda.diaSemana()) + ")"));
-            lineas.push_back(lineaAgenda());
+            lineas.push_back(lineaAgenda(static_cast<int>(lineas.size())));
             break;
     }
 

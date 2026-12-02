@@ -368,3 +368,44 @@ TEST_CASE("el texto plano muestra el campo y las lineas", buscador_texto_plano) 
     CHECK(texto.find("(elegida)") != std::string::npos);
     CHECK(texto.find("(elegida)", texto.find("(elegida)") + 1) == std::string::npos);
 }
+
+TEST_CASE("el buscador soporta scroll con flechas, rueda y hit-testing sin mostrar el id",
+           buscador_scroll_y_sin_id) {
+    std::vector<ui::Buscador::Coincidencia> diez;
+    for (int i = 0; i < 10; ++i) {
+        diez.push_back({100 + i, {"Apellido" + std::to_string(i), "Nombre" + std::to_string(i)}});
+    }
+    ui::Buscador buscador("Buscar paciente", "Nombre, apellido o DNI", busquedaFija(diez));
+    buscador.definirFilaInicial(4);
+    buscador.definirFilasVisibles(3);
+
+    // El id de entidad NO figura en la linea, pero sigue devolviendose al elegir.
+    CHECK(buscador.lineaDe(0) == "Apellido0 · Nombre0");
+    CHECK(buscador.tieneScroll() == true);
+    CHECK(buscador.inicioVisible() == 0);
+    CHECK(buscador.finVisible() == 3);
+
+    // La rueda funciona incluso con el foco en el texto.
+    ui::Evento ruedaAbajo;
+    ruedaAbajo.boton = ui::BotonMouse::RuedaAbajo;
+    ruedaAbajo.x = 5;
+    ruedaAbajo.y = 5;
+    CHECK(buscador.focoEnElTexto() == true);
+    CHECK(buscador.aplicarEvento(ruedaAbajo) == true);
+    CHECK(buscador.aplicarEvento(ruedaAbajo) == true);
+    CHECK(buscador.inicioVisible() == 2);
+    CHECK(buscador.finVisible() == 5);
+
+    // Hit-testing con scroll: la fila 4 corresponde al indice 2 (id 102).
+    CHECK(buscador.coincidenciaEnFila(4, 4) == 2);
+    CHECK(buscador.coincidenciaEnFila(6, 4) == 4);
+    CHECK(buscador.coincidenciaEnFila(7, 4) == -1);
+
+    // Pasar el foco a la lista y elegir con Enter devuelve el id real de la entidad.
+    buscador.aplicarEvento(eventoTecla(ui::TipoTecla::Enter));
+    buscador.seleccionar(4);
+    CHECK(buscador.inicioVisible() == 2);
+    buscador.aplicarEvento(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(buscador.elegido() == true);
+    CHECK(buscador.idElegido() == 104);
+}

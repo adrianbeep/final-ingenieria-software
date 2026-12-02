@@ -23,6 +23,11 @@ std::unique_ptr<ftxui::App>& appActiva() {
     return instancia;
 }
 
+int& altoForzado() {
+    static int valor = 0;
+    return valor;
+}
+
 } // namespace
 
 Evento eventoDesde(const ftxui::Event& evento) {
@@ -147,7 +152,15 @@ int Terminal::ancho() {
 }
 
 int Terminal::alto() {
-    return ftxui::Terminal::Size().dimy;
+    if (altoForzado() > 0) {
+        return altoForzado();
+    }
+    const int dimy = ftxui::Terminal::Size().dimy;
+    return dimy > 0 ? dimy : ALTO_POR_DEFECTO;
+}
+
+void Terminal::definirAltoForzado(int alto) {
+    altoForzado() = alto > 0 ? alto : 0;
 }
 
 ftxui::App* Terminal::app() {

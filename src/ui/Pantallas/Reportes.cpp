@@ -354,6 +354,7 @@ std::string PantallaReportes::titulo() const {
 
 void PantallaReportes::irA(Vista vista) {
     _vista = vista;
+    _scroll.reiniciar();
 }
 
 void PantallaReportes::volverAtras() {
@@ -488,6 +489,14 @@ bool PantallaReportes::manejarBusqueda(const Evento& evento) {
         return true;
     }
 
+    // La rueda del raton desplaza la lista de coincidencias.
+    if (evento.boton == BotonMouse::RuedaArriba || evento.boton == BotonMouse::RuedaAbajo) {
+        _buscador->definirFilasVisibles(filasVisiblesParaLista(
+            Terminal::alto(), 4, lineasInferiores(!_buscador->error().empty()),
+            _buscador->cantidadDeLineas()));
+        return _buscador->aplicarEvento(evento);
+    }
+
     // EL RATON MUEVE EL RESALTADO, NO CONFIRMA
     //
     // Un clic elige la fila, pero la confirmacion es el Enter: un clic
@@ -504,6 +513,10 @@ bool PantallaReportes::manejarBusqueda(const Evento& evento) {
         _buscador->seleccionar(indice);
         return true;
     }
+
+    _buscador->definirFilasVisibles(filasVisiblesParaLista(
+        Terminal::alto(), 4, lineasInferiores(!_buscador->error().empty()),
+        _buscador->cantidadDeLineas()));
 
     if (!_buscador->aplicarEvento(evento)) {
         return false;
@@ -534,6 +547,14 @@ bool PantallaReportes::manejarSelector(const Evento& evento) {
         return true;
     }
 
+    // La rueda del raton desplaza la lista visible.
+    if (evento.boton == BotonMouse::RuedaArriba || evento.boton == BotonMouse::RuedaAbajo) {
+        _selector->definirFilasVisibles(filasVisiblesParaLista(
+            Terminal::alto(), 4, lineasInferiores(!_selector->error().empty()),
+            _selector->cantidad()));
+        return _selector->aplicarEvento(evento);
+    }
+
     // EL RATON MUEVE EL RESALTADO, NO CONFIRMA
     //
     // Un clic elige la fila, pero la confirmacion es el Enter: un clic
@@ -550,6 +571,10 @@ bool PantallaReportes::manejarSelector(const Evento& evento) {
         _selector->seleccionar(indice);
         return true;
     }
+
+    _selector->definirFilasVisibles(filasVisiblesParaLista(
+        Terminal::alto(), 4, lineasInferiores(!_selector->error().empty()),
+        _selector->cantidad()));
 
     // EL '0' NO ES "VOLVER" ACA
     //
@@ -580,8 +605,8 @@ bool PantallaReportes::manejarLectura(const Evento& evento) {
         volverAtras();
         return true;
     }
-    // Las vistas de solo lectura no consumen nada mas.
-    return false;
+    actualizarScrollLectura();
+    return _scroll.manejarEvento(evento);
 }
 
 // ---------------------------------------------------------------------------
@@ -991,7 +1016,7 @@ ftxui::Element PantallaReportes::lineaMensaje() const {
     return elemento;
 }
 
-ftxui::Element PantallaReportes::lineaResultado() const {
+ftxui::Element PantallaReportes::lineaResultado(int lineasArriba) {
     // EL ESTADO VACIO TIENE SALIDA
     //
     // Un mensaje que dice "no hay nada" y no dice como volver deja al
@@ -1003,15 +1028,26 @@ ftxui::Element PantallaReportes::lineaResultado() const {
     //
     // El id va con el rol secundario y la celda del estado con el color de su
     // estado.
-    return tablaDe(filasDeTabla(_cabeceras, _filas), _cabeceras);
+    return tablaDeConScroll(filasDeTabla(_cabeceras, _filas), _cabeceras, lineasArriba);
 }
 
-ftxui::Element PantallaReportes::lineaBajas() const {
+ftxui::Element PantallaReportes::lineaBajas(int lineasArriba) {
     // LAS DOS TABLAS, UNA DEBAJO DE LA OTRA
     //
     // Los pacientes dados de baja y los medicos dados de baja. Cada una con
     // su titulo, para que se sepa cual es cual.
     ftxui::Elements lineas;
+
+    auto agregarTabla = [&lineas](const std::vector<Tabla::Fila>& filas,
+                                  const std::vector<std::string>& cabeceras) {
+        Tabla tabla(cabeceras);
+        for (const Tabla::Fila& fila : filas) {
+            tabla.agregarFila(fila);
+        }
+        for (ftxui::Element& linea : tabla.lineas()) {
+            lineas.push_back(std::move(linea));
+        }
+    };
 
     lineas.push_back(ftxui::text("  Pacientes dados de baja:"));
     if (_tablaPacientes.filas.empty()) {
@@ -1029,7 +1065,7 @@ ftxui::Element PantallaReportes::lineaBajas() const {
         for (const std::vector<std::string>& fila : _tablaPacientes.filas) {
             filas.push_back(filaDeTabla(_tablaPacientes.cabeceras, fila, true));
         }
-        lineas.push_back(tablaDe(filas, _tablaPacientes.cabeceras));
+        agregarTabla(filas, _tablaPacientes.cabeceras);
     }
 
     lineas.push_back(ftxui::text("  Medicos dados de baja:"));
@@ -1040,13 +1076,14 @@ ftxui::Element PantallaReportes::lineaBajas() const {
         for (const std::vector<std::string>& fila : _tablaMedicos.filas) {
             filas.push_back(filaDeTabla(_tablaMedicos.cabeceras, fila, true));
         }
-        lineas.push_back(tablaDe(filas, _tablaMedicos.cabeceras));
+        agregarTabla(filas, _tablaMedicos.cabeceras);
     }
 
-    return ftxui::vbox(std::move(lineas));
+    return renderizarLineasConScroll(_tema, std::move(lineas), _scroll, Terminal::alto(),
+                                     lineasArriba, lineasInferiores(false));
 }
 
-ftxui::Element PantallaReportes::lineaOcupacion() const {
+ftxui::Element PantallaReportes::lineaOcupacion(int lineasArriba) {
     // LA TABLA DE LA OCUPACION SIEMPRE TIENE FILAS
     //
     // Son los siete dias de la semana mas el total: no hay un estado
@@ -1062,7 +1099,7 @@ ftxui::Element PantallaReportes::lineaOcupacion() const {
     if (!filas.empty()) {
         filas.back().roles.assign(filas.back().celdas.size(), Rol::Realce);
     }
-    return tablaDe(filas, _cabeceras);
+    return tablaDeConScroll(filas, _cabeceras, lineasArriba);
 }
 
 ftxui::Element PantallaReportes::tablaDe(const std::vector<Tabla::Fila>& filas,
@@ -1072,6 +1109,42 @@ ftxui::Element PantallaReportes::tablaDe(const std::vector<Tabla::Fila>& filas,
         tabla.agregarFila(fila);
     }
     return tabla.renderizar();
+}
+
+ftxui::Element PantallaReportes::tablaDeConScroll(const std::vector<Tabla::Fila>& filas,
+                                                   const std::vector<std::string>& cabeceras,
+                                                   int lineasArriba) {
+    Tabla tabla(cabeceras);
+    for (const Tabla::Fila& fila : filas) {
+        tabla.agregarFila(fila);
+    }
+    const int visibles = filasVisiblesParaLista(Terminal::alto(),
+                                                lineasArriba + Tabla::LINEAS_MARCO,
+                                                lineasInferiores(false), tabla.filas());
+    _scroll.actualizar(tabla.filas(), visibles);
+    return tabla.renderizarVentana(_scroll.desplazamiento, _scroll.filasVisibles);
+}
+
+int PantallaReportes::lineasInferiores(bool conError) const {
+    return (conError ? 1 : 0) + (!mensajeActual().esVacio() ? 1 : 0) + 1;
+}
+
+void PantallaReportes::actualizarScrollLectura() {
+    const int lineasArriba = 2; // encabezado + separador
+    const int abajo = lineasInferiores(false);
+    if (_vista == Vista::Resultado || _vista == Vista::Ocupacion) {
+        const int total = static_cast<int>(_filas.size());
+        const int visibles = filasVisiblesParaLista(
+            Terminal::alto(), lineasArriba + Tabla::LINEAS_MARCO, abajo, total);
+        _scroll.actualizar(total, visibles);
+    } else if (_vista == Vista::Bajas) {
+        const int nPac = static_cast<int>(_tablaPacientes.filas.size());
+        const int nMed = static_cast<int>(_tablaMedicos.filas.size());
+        const int total = (1 + (nPac == 0 ? 1 : Tabla::LINEAS_MARCO + nPac))
+                        + (1 + (nMed == 0 ? 1 : Tabla::LINEAS_MARCO + nMed));
+        const int visibles = filasVisiblesParaLista(Terminal::alto(), lineasArriba, abajo, total);
+        _scroll.actualizar(total, visibles);
+    }
 }
 
 ftxui::Element PantallaReportes::renderizar() {
@@ -1118,6 +1191,9 @@ ftxui::Element PantallaReportes::renderizar() {
             // La coincidencia `i` queda en la fila `filaInicial + i`: el
             // hit-testing del raton lo necesita.
             _buscador->definirFilaInicial(static_cast<int>(lineas.size()));
+            _buscador->definirFilasVisibles(filasVisiblesParaLista(
+                Terminal::alto(), static_cast<int>(lineas.size()),
+                lineasInferiores(!_buscador->error().empty()), _buscador->cantidadDeLineas()));
             // EL DIBUJO DE LA LISTA ES EL COMPARTIDO
             //
             // Es el mismo que usa la pantalla de turnos y el del motor CRUD
@@ -1140,6 +1216,9 @@ ftxui::Element PantallaReportes::renderizar() {
             // La opcion `i` del selector queda en la fila `filaInicial + i`:
             // el hit-testing del raton lo necesita.
             _selector->definirFilaInicial(static_cast<int>(lineas.size()));
+            _selector->definirFilasVisibles(filasVisiblesParaLista(
+                Terminal::alto(), static_cast<int>(lineas.size()),
+                lineasInferiores(!_selector->error().empty()), _selector->cantidad()));
             // EL DIBUJO DE LA LISTA ES EL COMPARTIDO
             //
             // Es el mismo que usa la pantalla de turnos y la del motor CRUD
@@ -1154,13 +1233,13 @@ ftxui::Element PantallaReportes::renderizar() {
             break;
         }
         case Vista::Resultado:
-            lineas.push_back(lineaResultado());
+            lineas.push_back(lineaResultado(static_cast<int>(lineas.size())));
             break;
         case Vista::Ocupacion:
-            lineas.push_back(lineaOcupacion());
+            lineas.push_back(lineaOcupacion(static_cast<int>(lineas.size())));
             break;
         case Vista::Bajas:
-            lineas.push_back(lineaBajas());
+            lineas.push_back(lineaBajas(static_cast<int>(lineas.size())));
             break;
     }
 
@@ -1195,11 +1274,9 @@ std::string PantallaReportes::ayuda() const {
         case Vista::Selector:
             return "Flechas: mover   Numero: elegir   Enter: confirmar   Esc: volver";
         case Vista::Resultado:
-            return "0: volver   Esc: volver";
         case Vista::Ocupacion:
-            return "0: volver   Esc: volver";
         case Vista::Bajas:
-            return "0: volver   Esc: volver";
+            return "Flechas: desplazarse   0: volver   Esc: volver";
     }
     return "";
 }
