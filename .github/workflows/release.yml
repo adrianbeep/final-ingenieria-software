@@ -6,6 +6,11 @@ name: Release
 # Se dispara con un TAG (`v1.0.0`), no con un push a main: una release es un
 # evento, y lo que se descarga tiene que poder nombrarse con una version.
 #
+# OJO: el tag va DESPUES del merge, nunca antes. Con squash-merge, el commit
+# de la rama cambia de SHA al mergear: un tag sobre el commit viejo queda
+# apuntando a un commit que no esta en main. El procedimiento completo esta
+# en `docs/releases.md`.
+#
 # El workflow ARMA los .zip con CMake + CPack (el camino principal). El
 # Makefile de fallback tambien sabe armar el paquete (`make dist`), pero el
 # que se publica es el de CMake: es el que compila el CI y el que se
