@@ -71,7 +71,7 @@ else
   EXE :=
 endif
 
-TARGET      := $(BUILD_DIR)/sistema_turnos$(EXE)
+TARGET      := $(BUILD_DIR)/TurnosMedicos$(EXE)
 TEST_TARGET := $(BUILD_DIR)/tests$(EXE)
 
 # --- Comandos de limpieza, portables entre Linux y Windows ---

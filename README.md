@@ -56,7 +56,7 @@ El diagrama completo, con las reglas de negocio y la trazabilidad, esta en [docs
 Con CMake (el camino principal):
 ```bash
 cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build
-./build/bin/sistema_turnos
+./build/bin/TurnosMedicos
 ```
 Con Make (fallback, sin CMake; en Windows con MinGW el comando es `mingw32-make`):
 ```bash
@@ -74,7 +74,7 @@ sola.
 ```bash
 # Instalar: el ejecutable y la data/ juntos, en cualquier carpeta
 mkdir -p ~/Apps/TurnosMedicos
-cp bin/sistema_turnos ~/Apps/TurnosMedicos/
+cp build/bin/TurnosMedicos ~/Apps/TurnosMedicos/
 cp -r data ~/Apps/TurnosMedicos/
 ```
 
