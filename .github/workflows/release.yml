@@ -1,0 +1,138 @@
+name: Release
+
+# El paquete PORTABLE de la aplicacion: un .zip por sistema operativo, con el
+# ejecutable y la `data/` juntos.
+#
+# Se dispara con un TAG (`v1.0.0`), no con un push a main: una release es un
+# evento, y lo que se descarga tiene que poder nombrarse con una version.
+#
+# El workflow ARMA los .zip con CMake + CPack (el camino principal). El
+# Makefile de fallback tambien sabe armar el paquete (`make dist`), pero el
+# que se publica es el de CMake: es el que compila el CI y el que se
+# verifica con los tests.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  empaquetar:
+    name: Empaquetar (${{ matrix.so }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            so: Linux
+          - os: windows-latest
+            so: Windows
+    steps:
+      - uses: actions/checkout@v4
+
+      # El TAG tiene que decir la MISMA version que el archivo VERSION.
+      #
+      # Sin esta verificacion, un tag `v1.0.1` sobre un VERSION que dice
+      # `1.0.0` publicaria una release v1.0.1 CON un paquete adentro que se
+      # llama 1.0.0: dos numeros distintos para la misma cosa, y el que
+      # descarga no sabe cual es el bueno.
+      #
+      # Es el mismo criterio que el de las decisiones del repo: el numero que
+      # dice un documento tiene que coincidir con la realidad, y si no
+      # coincide, que lo diga y pare.
+      - name: El tag coincide con el archivo VERSION
+        shell: bash
+        run: |
+          VERSION_DEL_TAG="${GITHUB_REF_NAME#v}"
+          VERSION_DEL_ARCHIVO="$(tr -d '\r\n' < VERSION)"
+          if [ "$VERSION_DEL_TAG" != "$VERSION_DEL_ARCHIVO" ]; then
+            echo "::error::El tag $GITHUB_REF_NAME dice version $VERSION_DEL_TAG, pero el archivo VERSION dice $VERSION_DEL_ARCHIVO."
+            exit 1
+          fi
+          echo "Version: $VERSION_DEL_TAG"
+
+      # La imagen del runner de Linux YA trae cmake, ninja y g++: instalarlos
+      # con apt es una red de seguridad, no un requisito (mismo criterio que
+      # ci.yml: un gate que depende de la red para algo que ya esta instalado
+      # es un gate que falla solo).
+      #
+      # En Windows el shell por defecto es PowerShell, donde la sintaxis de
+      # bash NO existe: el step va con `shell: bash` (que el runner de Windows
+      # tiene) y la comprobacion es la misma.
+      #
+      # Y el `apt-get` SOLO es de Linux: en Windows las tres herramientas ya
+      # estan en el runner, asi que la rama del `if` no se ejecuta. La
+      # condicion mira el runner, no el shell.
+      - name: Instalar toolchain
+        shell: bash
+        run: |
+          if ! command -v cmake >/dev/null 2>&1 || \
+             ! command -v ninja >/dev/null 2>&1 || \
+             ! command -v g++   >/dev/null 2>&1; then
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              echo "::error::Falta cmake, ninja o g++ en el runner de Windows."
+              exit 1
+            fi
+            sudo apt-get update
+            sudo apt-get install -y cmake ninja-build g++
+          fi
+
+      - name: Compilar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      # Los tests van ANTES de empaquetar: no se publica un paquete de un
+      # commit que no pasa los tests.
+      - name: Tests (ctest)
+        run: ctest --test-dir build --output-on-failure
+
+      # El nombre del paquete sale de la VERSION del repo, y CPack le agrega el
+      # sistema operativo: `TurnosMedicos-<VERSION>-<SO>.zip`.
+      - name: Empaquetar
+        run: cpack --config build/CPackConfig.cmake
+
+      # El zip se sube como artefacto del run: se puede bajar desde la pestana
+      # Actions sin esperar a que exista la release.
+      - name: Subir el paquete
+        uses: actions/upload-artifact@v4
+        with:
+          name: TurnosMedicos-${{ matrix.so }}
+          path: TurnosMedicos-*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publicar la release
+    # Corre SOLO si los dos paquetes se armaron bien: no se publica una
+    # release con un solo sistema operativo.
+    needs: empaquetar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # `gh release create` necesita el repositorio: busca el remote y la
+      # etiqueta en el `.git`. Sin este checkout, el comando falla con "not a
+      # git repository".
+      - uses: actions/checkout@v4
+
+      - name: Bajar los paquetes
+        uses: actions/download-artifact@v4
+        with:
+          path: paquetes
+
+      # La release se crea con el tag que disparo el workflow, y los .zip van
+      # adjuntos. Los NOTAS las genera GitHub a partir de los commits.
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            paquetes/TurnosMedicos-Linux/TurnosMedicos-*.zip \
+            paquetes/TurnosMedicos-Windows/TurnosMedicos-*.zip \
+            --title "TurnosMedicos $TAG" \
+            --generate-notes
