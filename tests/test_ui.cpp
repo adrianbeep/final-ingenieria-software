@@ -790,21 +790,26 @@ TEST_CASE("el campo valida al presionar Enter y cuenta los intentos",
     CHECK(campo.valor() == "42");
 }
 
-TEST_CASE("el campo lanza al agotar los intentos", campo_agota_intentos) {
+TEST_CASE("el campo NO lanza por muchos intentos que se hagan", campo_no_lanza_intentos) {
     ui::Campo campo("Edad", "", [](const std::string&) { return std::string("nope"); });
 
-    bool lanzo = false;
-    try {
-        for (int intento = 0; intento < ui::Consola::MAX_INTENTOS; ++intento) {
+    // Un error de entrada es un error de INTERFAZ: se muestra bajo el campo y
+    // el usuario corrige. NO hay ningun numero de intentos que termine la
+    // aplicacion.
+    //
+    // Antes, al tercer intento el campo lanzaba `DatoInvalidoException`, y como
+    // ninguna pantalla la atrapaba en ese camino, la excepcion llegaba al
+    // `catch` global de `main` y MATABA el programa.
+    const ErrorCapturado error = capturarError([&campo]() {
+        for (int intento = 0; intento < 25; ++intento) {
             campo.aplicarEvento(eventoTecla(ui::TipoTecla::Enter));
         }
-    } catch (const DatoInvalidoException& e) {
-        lanzo = true;
-        CHECK(e.campo() == "entrada");
-    }
+    });
 
-    CHECK(lanzo == true);
-    CHECK(campo.intentos() == ui::Consola::MAX_INTENTOS);
+    CHECK(error.lanzo == false);
+    CHECK(campo.intentos() == 25);
+    CHECK(campo.confirmado() == false);
+    CHECK(campo.error() == "nope");
 }
 
 TEST_CASE("valor() antes de confirmar lanza", campo_valor_sin_confirmar) {
@@ -1176,7 +1181,7 @@ TEST_CASE("registrar un paciente lo deja en el repositorio", crud_registrar) {
     CHECK(escenario.contexto.mensaje().texto() == "OK  Paciente #1 registrado.");
 }
 
-TEST_CASE("un email invalido muestra el error y a la tercera vez lanza",
+TEST_CASE("un email invalido muestra el error y la pantalla NO se cierra",
            crud_email_invalido) {
     Escenario escenario("crud_email_invalido");
     ui::CrudPersonas<Paciente>& motor = *escenario.puntero;
@@ -1200,22 +1205,72 @@ TEST_CASE("un email invalido muestra el error y a la tercera vez lanza",
     // El texto NO se pierde: el usuario corrige lo que escribio.
     CHECK(conError.find("no-es-un-email|") != std::string::npos);
 
-    // El segundo intento: el campo cuenta los intentos y todavia no lanza.
+    // El segundo intento: sigue en el formulario, con el error a la vista.
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
     CHECK(motor.vista() == "Formulario");
 
-    // El tercero: se agotaron los intentos y se lanza la excepcion del
-    // dominio (la que el `catch` global de la aplicacion atrapa).
-    bool lanzo = false;
-    try {
+    // El TERCER intento es el que antes MATABA el programa: la excepcion
+    // escapaba de la pantalla y la pescaba el `catch` global de `main`, que
+    // cierra la aplicacion con codigo 1.
+    //
+    // Ahora la pantalla NO se cierra: sigue en el formulario, mostrando el
+    // error, con lo que el usuario escribio intacto. Y sigue sin registrar
+    // nada.
+    const ErrorCapturado error = capturarError([&motor]() {
         motor.manejar(eventoTecla(ui::TipoTecla::Enter));
-    } catch (const DatoInvalidoException&) {
-        lanzo = true;
-    }
-    CHECK(lanzo == true);
+    });
+
+    CHECK(error.lanzo == false);
+    CHECK(motor.vista() == "Formulario");
+    CHECK(motor.vistaTextoPlano().find("no-es-un-email|") != std::string::npos);
 
     // Y NO se registro nada.
     CHECK(escenario.pacientes.listar().empty() == true);
+}
+
+TEST_CASE("apretar Enter muchas veces en un campo vacio no cierra la aplicacion",
+           crud_enter_repetido_no_cierra) {
+    Escenario escenario("crud_enter_repetido_no_cierra");
+    ui::CrudPersonas<Paciente>& motor = *escenario.puntero;
+
+    // Se abre el formulario de registro de un paciente.
+    motor.manejar(eventoCaracter('1'));
+    CHECK(motor.vista() == "Formulario");
+
+    // El campo del nombre esta VACIO. Apretar Enter 3 veces era lo que
+    // mataba el programa (el tercer intento agotaba los intentos y la
+    // excepcion escapaba de la pantalla).
+    const ErrorCapturado error = capturarError([&motor]() {
+        for (int intento = 0; intento < 10; ++intento) {
+            motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+        }
+    });
+
+    CHECK(error.lanzo == false);
+    CHECK(motor.vista() == "Formulario");
+
+    // La pantalla sigue viva y muestra el error del campo.
+    CHECK(motor.vistaTextoPlano().find("nombre") != std::string::npos);
+
+    // Y el usuario puede corregir y seguir: el formulario NO quedo trabado.
+    //
+    // OJO: `escribir` va al campo que tiene el FOCO, asi que hay que tabular
+    // entre campo y campo. Los campos del paciente son nombre, apellido,
+    // email, telefono, dni y observaciones (esta ultima es opcional).
+    escribir(motor, "Ana");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "Gomez");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "ana.gomez@unlp.edu.ar");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "2214556677");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "2020391");
+
+    motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+
+    CHECK(motor.vista() == "Menu");
+    CHECK(escenario.pacientes.listar().size() == 1);
 }
 
 TEST_CASE("modificar cambia el dato y lo deja en el repositorio", crud_modificar) {

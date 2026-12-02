@@ -23,9 +23,8 @@
 //   - `leerEntero()`: era BLOQUEANTE (leia de `std::cin` en un bucle). En un
 //     modelo de eventos no existe una llamada que espere la linea: el texto
 //     se acumula en un `ui::Campo` y se valida al presionar Enter. Su
-//     contrato (reintentar hasta `MAX_INTENTOS` y lanzar
-//     `DatoInvalidoException` con `campo() == "entrada"`) vive ahora en el
-//     `Campo`.
+//     contrato (reintentar, y mostrar el error bajo el campo sin terminar la
+//     aplicacion) vive ahora en el `Campo`.
 //
 //   - `pausa()`: la pausa es un ESTADO de pantalla (una pantalla que espera
 //     un Enter), no una funcion.
@@ -40,16 +39,18 @@
 //
 // La especialidad se elige de una lista NUMERADA de doce (un `Menu`), asi que el
 // estado invalido es irrepresentable: no hay nada que validar.
+//
+// NO HAY UN MAXIMO DE INTENTOS
+//
+// La Fase 1 reintentaba hasta `MAX_INTENTOS` y despues lanzaba. Ese limite se
+// elimino: un error de entrada es un error de INTERFAZ (se muestra bajo el
+// campo y el usuario corrige), no un fallo del sistema, asi que no puede
+// terminar la aplicacion. Ver la nota de `ui::Campo`.
 // ---------------------------------------------------------------------------
 namespace ui {
 
 class Consola {
 public:
-    // Cantidad maxima de intentos que se le dan al usuario para ingresar un
-    // valor valido antes de lanzar `DatoInvalidoException`. La cuenta la
-    // hace el `ui::Campo`, que es el que reintenta.
-    static constexpr int MAX_INTENTOS = 3;
-
     // Valida un texto como entero en el rango [min, max].
     //
     // Distingue los casos que se distinguen de verdad (vacio, no numerico,
