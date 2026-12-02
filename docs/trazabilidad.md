@@ -74,7 +74,7 @@ ordering* que necesita (`Persona.h:112`).
 | Guardar | `ArchivoTexto.h:290` (la secuencia), `:291` (la lista enlazada), `:302` (initializer_list) | `tests/test_persistencia.cpp` | 45 |
 | Cargar | `ArchivoTexto.h:312` (la secuencia), `:313` (la lista enlazada) | `tests/test_persistencia.cpp` | 45 |
 | El formato, versionado | `ArchivoTexto.h:272` (`VERSION_FORMATO = 3`) y `:279` (`VERSION_ANTERIOR = 2`), mas el header y la linea de esquema de `data/*.dat` | `tests/test_persistencia.cpp`: un archivo de la version anterior SE LEE (con el campo nuevo vacio) y uno de una version que no se entiende se rechaza con un error claro | 11, 3 |
-| Se recupera al iniciar | `src/main.cpp:33-35` (los tres `cargar()`) | el arranque de la app, y el CI lo corre en cada build | 13 |
+| Se recupera al iniciar | `src/main.cpp:38-40` (los tres `cargar()`) | el arranque de la app, y el CI lo corre en cada build | 13 |
 | Los bytes son iguales en cualquier sistema operativo | la escritura en modo **binario** de `ArchivoTexto.h` (por eso `.gitattributes` los marca `-text`) | `tests/test_persistencia.cpp` | 13 |
 
 **Por que texto y no binario:** con `fwrite` de un `std::string` se mide el
@@ -157,11 +157,11 @@ hay `.cpp` que compilar) ✓.
 | Que | Donde esta resuelto | Como se verifica | Decision |
 |---|---|---|---|
 | La clase propia | `include/exceptions/ExcepcionesSistema.h:24` (`ExcepcionSistema`, de `std::runtime_error`) y sus siete derivadas: `:30` (archivo no encontrado), `:36` (id duplicado), `:44` (dato invalido), `:65` (la entidad no existe), `:71` (turno ocupado), `:77` (el turno no existe), `:92` (formato desconocido) | `tests/test_excepciones.cpp` | 1 |
-| Los `catch` | 22 en `src/`; el global en `src/main.cpp:53` | `tests/test_excepciones.cpp` | 27 |
+| Los `catch` | 22 en `src/`; el global en `src/main.cpp:58` | `tests/test_excepciones.cpp` | 27 |
 | La red de seguridad | `include/persistence/ArchivoTexto.h:740`: cualquier excepcion cruda se traduce a una del proyecto, con el archivo y la linea | `tests/test_persistencia.cpp` | 11 |
 
 **Por que alcanza un solo `catch` global:** todas las excepciones del
-proyecto cuelgan de `ExcepcionSistema`, asi que el `catch` de `main.cpp:53`
+proyecto cuelgan de `ExcepcionSistema`, asi que el `catch` de `main.cpp:58`
 las cubre a todas. Y cada excepcion lleva el **campo** que fallo y el
 **valor**, para que la pantalla pueda decir *"Dato invalido en campo 'email'"*
 sin reinterpretar el mensaje.
@@ -202,7 +202,7 @@ aleatorio seria O(n), peor que un vector: el puente es `aVector()`.
 | La fecha y la hora | `include/utils/Fecha.h:39` (la fecha existe en el calendario, con bisiestos) y `:128` (la hora esta en el horario de atencion) | `tests/test_fecha.cpp` | 15 |
 | Los helpers | `include/utils/Utils.h:31` (`esEntero`), `:39` (`esAlfabetico`), `:96` (`esFormatoFecha`), `:101` (`esFormatoHora`) | `tests/test_utils.cpp` | 4 |
 | La pantalla **no reimplementa** la regla | `src/ui/Pantallas/Pacientes.cpp:64`: el validador del campo **envuelve al setter** de la entidad y devuelve el motivo | `tests/test_ui.cpp` | 27 |
-| La red | `src/main.cpp:53` y `include/persistence/ArchivoTexto.h:740` | `tests/test_persistencia.cpp` | 11 |
+| La red | `src/main.cpp:58` y `include/persistence/ArchivoTexto.h:740` | `tests/test_persistencia.cpp` | 11 |
 
 **El caso del enunciado:** `31/02`, `29/02/2025` y `"abc"` no rompen el
 programa: el primer caso es una fecha que no existe, el segundo un anio que no
@@ -253,7 +253,7 @@ las tiene escritas. Este documento es la evidencia de seis de las ocho:
 | 3. ¿Por que `friend` y no un getter? | `include/entities/Medico.h:33` y el requisito 1 de este documento |
 | 4. ¿Como garantizas que no se dupliquen turnos? | `src/services/ServicioTurnos.cpp:480` y `:87` (el solapamiento por intervalo) |
 | 5. ¿Por que `enum class` y no `string`? | `docs/decisiones.md` (1, 2, 3) |
-| 6. ¿Que pasa si el programa muere escribiendo el archivo? | `include/persistence/ArchivoTexto.h` (la escritura atomica con `.tmp` y `rename`) y `src/main.cpp:53` |
+| 6. ¿Que pasa si el programa muere escribiendo el archivo? | `include/persistence/ArchivoTexto.h` (la escritura atomica con `.tmp` y `rename`) y `src/main.cpp:58` |
 | 7. ¿Por que un solo `catch` alcanza? | `include/exceptions/ExcepcionesSistema.h:24` y el requisito 6 de este documento |
 | 8. ¿Como es el arbol? Mostralo en el papel | `include/structures/ArbolBST.h`: `construirDesdeOrdenados()` (divide y conqueras sobre la secuencia ordenada) |
 

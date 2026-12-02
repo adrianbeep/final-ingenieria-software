@@ -63,7 +63,34 @@ Con Make (fallback, sin CMake; en Windows con MinGW el comando es `mingw32-make`
 make && make test && make run
 ```
 Verificacion: `ctest --test-dir build` da 100% tests passed (0 tests failed out of 1) y
-`mingw32-make test` da 621 casos y 0 fallos.
+`mingw32-make test` da 626 casos y 0 fallos.
+
+### Instalar y correr desde cualquier carpeta
+
+El ejecutable **busca** sus datos: no depende de la carpeta desde la que lo
+llames. La `data/` va **al lado** del ejecutable, y el programa la encuentra
+sola.
+
+```bash
+# Instalar: el ejecutable y la data/ juntos, en cualquier carpeta
+mkdir -p ~/Apps/TurnosMedicos
+cp bin/sistema_turnos ~/Apps/TurnosMedicos/
+cp -r data ~/Apps/TurnosMedicos/
+```
+
+Despues se lo puede llamar desde donde sea (con esa carpeta en el `PATH`):
+
+```bash
+TurnosMedicos
+```
+
+El orden en que busca la carpeta `data/` es: **el directorio de trabajo**, la
+carpeta del ejecutable y hasta tres niveles mas arriba. Por eso funciona
+igual desde la raiz del repo (desarrollo), desde `build/bin/` (CMake) y desde
+cualquier carpeta donde se lo instale.
+
+Si no encuentra los datos, el error **dice donde los busco** y el programa
+sale con codigo 1 (no con 0: un fallo tiene que poder detectar un script).
 
 ## La aplicacion
 
@@ -87,7 +114,7 @@ definido la aplicacion arranca sin color, pero el usuario puede elegir el tema.
 7. **La interfaz no pide ids**: donde antes habia un id de base de datos, hay un buscador (se escribe un nombre, un DNI, un legajo o una especialidad y se elige de la lista). Un id es una clave primaria de un archivo: nadie lo tiene en la cabeza.
 8. **El formato de archivo es versionado y el loader entiende la version anterior**: el paciente tiene un campo opcional (`observaciones`) y el formato paso a la v3, pero un archivo v2 **se sigue leyendo** (el campo nuevo queda vacio) y uno v1 se rechaza con un error que dice que version espera. Agregar un campo no invalida los datos de los demas.
 
-Las 54 decisiones, con su alternativa descartada, estan en [docs/decisiones.md](docs/decisiones.md).
+Las 55 decisiones, con su alternativa descartada, estan en [docs/decisiones.md](docs/decisiones.md).
 
 ## Los datos
 

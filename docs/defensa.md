@@ -22,13 +22,13 @@ obligatorios a sus lineas esta en
 
 | # | Pregunta | La respuesta en una linea | Evidencia principal |
 |---|---|---|---|
-| 1 | ¿Por qué separaste las capas? | Cada capa tiene una responsabilidad y las reglas se escriben de un solo lado; el CI verifica dos de esas fronteras con `grep` | `src/main.cpp:14`, `include/services/ServicioTurnos.h:22`, `.github/workflows/ci.yml:46` |
+| 1 | ¿Por qué separaste las capas? | Cada capa tiene una responsabilidad y las reglas se escriben de un solo lado; el CI verifica dos de esas fronteras con `grep` | `src/main.cpp:16`, `include/services/ServicioTurnos.h:22`, `.github/workflows/ci.yml:65` |
 | 2 | ¿Por qué un árbol y no un vector o una lista? | El acceso es por clave y el `contar()` es O(1); el `insertar()` es plano y por eso existe la segunda puerta, `construirDesdeOrdenados()` | `include/structures/ArbolBST.h:46`, `include/repositories/RepositorioCRUD.h:171` |
 | 3 | ¿Por qué `friend` acá y no un getter? | `operator<<` es funcion libre y necesita el estado privado; el `friend` da el acceso minimo sin agrandar la interfaz publica ni romper el ADL | `include/entities/Medico.h:33`, `include/entities/Medico.h:72` |
 | 4 | ¿Cómo garantizás que no se dupliquen turnos? | Por solapamiento de **intervalos** (no de horas) en los dos ejes, y solo los turnos vigentes ocupan horario | `src/services/ServicioTurnos.cpp:87`, `src/services/ServicioTurnos.cpp:480` |
 | 5 | ¿Por qué `enum class` y no `string`? | El estado invalido es irrepresentable, la especialidad deja de ser decorativa y lo que se persiste es el codigo, no el indice | `include/domain/Especialidad.h:17`, `src/domain/Especialidad.cpp:28` |
 | 6 | ¿Qué pasa si el programa muere escribiendo el archivo? | La escritura es atomica (temporal + rename) y, si la escritura falla, la mutacion en memoria se deshace | `include/persistence/ArchivoTexto.h:283`, `include/persistence/ArchivoTexto.h:527` |
-| 7 | ¿Por que un solo `catch` alcanza? | Todas las excepciones del dominio cuelgan de `ExcepcionSistema`; los `catch` especificos estan donde hay algo que hacer con el error | `include/exceptions/ExcepcionesSistema.h:24`, `src/main.cpp:53` |
+| 7 | ¿Por que un solo `catch` alcanza? | Todas las excepciones del dominio cuelgan de `ExcepcionSistema`; los `catch` especificos estan donde hay algo que hacer con el error | `include/exceptions/ExcepcionesSistema.h:24`, `src/main.cpp:58` |
 | 8 | ¿Cómo es el árbol? Mostralo en el papel. | Nodo con valor + dos punteros, sin puntero al padre; `insertar()` es plano y `construirDesdeOrdenados()` lo balancea en O(n) | `include/structures/ArbolBST.h:149`, `include/structures/ArbolBST.h:313` |
 
 ---
@@ -100,11 +100,11 @@ inyectar fakes.
 
 | Referencia | Que hay en ese lugar |
 |---|---|
-| `src/main.cpp:14` | `// Punto de entrada. NO tiene logica de negocio (requisito 9 de la consigna):` |
-| `src/main.cpp:15` | `// solo arma la aplicacion y la corre.` |
-| `src/main.cpp:17` | `// El `try/catch` global vive ACA y no en la capa `ui`: la capa de interfaz` |
-| `src/main.cpp:19` | `int main() {` — el cuerpo entero arma repositorios, servicio, contexto y aplicacion, y despacha. |
-| `src/main.cpp:53` | `} catch (const ExcepcionSistema& e) {` — el `catch` global esta en el `main`, no en la `ui`. |
+| `src/main.cpp:15` | `// Punto de entrada. NO tiene logica de negocio (requisito 9 de la consigna):` |
+| `src/main.cpp:16` | `// solo arma la aplicacion y la corre.` |
+| `src/main.cpp:18` | `// El `try/catch` global vive ACA y no en la capa `ui`: la capa de interfaz` |
+| `src/main.cpp:20` | `int main() {` — el cuerpo entero arma repositorios, servicio, contexto y aplicacion, y despacha. |
+| `src/main.cpp:58` | `} catch (const ExcepcionSistema& e) {` — el `catch` global esta en el `main`, no en la `ui`. |
 | `include/entities/Persona.h:26` | `// EL DOMINIO NO HACE E/S: la unica salida de datos es `std::ostream`, que es` |
 | `include/entities/Persona.h:27` | `// un "sumidero" al que se le puede escribir sin que exista ninguna pantalla` |
 | `include/structures/ArbolBST.h:27` | `// El TAD necesita SOLO dos cosas de `T`:` — el arbol es generico: no sabe que es un id. |
@@ -120,10 +120,10 @@ inyectar fakes.
 | `src/ui/Pantallas/Turnos.cpp:1652` | `// servicio lo dice con su excepcion y la pantalla muestra ese mensaje.` — la UI no reimplementa la regla. |
 | `src/ui/Pantallas/Turnos.cpp:1653` | `_servicioTurnos.agendar(turno);` — la pantalla llama al servicio, no al repositorio. |
 | `include/ui/Contexto.h:30` | `// El contexto expone los repositorios CONCRETOS (`RepositorioPacientes`,` |
-| `.github/workflows/ci.yml:46` | `- name: El dominio no toca I/O` |
-| `.github/workflows/ci.yml:48` | `if grep -rnE '\b(fstream\|iostream\|system[[:space:]]*\()' include/domain include/entities; then` |
-| `.github/workflows/ci.yml:57` | `- name: "El dominio no depende de FTXUI"` |
-| `.github/workflows/ci.yml:59` | `if grep -rni 'ftxui' include/domain include/entities include/utils \` |
+| `.github/workflows/ci.yml:65` | `- name: El dominio no toca I/O` |
+| `.github/workflows/ci.yml:67` | `if grep -rnE '\b(fstream\|iostream\|system[[:space:]]*\()' include/domain include/entities; then` |
+| `.github/workflows/ci.yml:76` | `- name: "El dominio no depende de FTXUI"` |
+| `.github/workflows/ci.yml:78` | `if grep -rni 'ftxui' include/domain include/entities include/utils \` |
 
 ---
 
@@ -568,8 +568,8 @@ vivir en el mismo directorio para que el rename sea atomico.
 | `include/persistence/ArchivoTexto.h:532` | `if (error) {` — el rename fallo: el archivo viejo sigue como estaba. |
 | `include/repositories/RepositorioCRUD.h:237` | `persistir();` — la llamada que escribe el archivo; esta dentro del `try` que deshace la mutacion si falla. |
 | `include/repositories/RepositorioCRUD.h:464` | `_archivo.guardar(_arbol.inOrderEnLista());` — lo que se persiste es la lista ordenada del arbol. |
-| `src/main.cpp:53` | `} catch (const ExcepcionSistema& e) {` — la ultima red. |
-| `src/main.cpp:54` | `std::cerr << "Error: " << e.what() << "\n";` |
+| `src/main.cpp:58` | `} catch (const ExcepcionSistema& e) {` — la ultima red. |
+| `src/main.cpp:59` | `std::cerr << "Error: " << e.what() << "\n";` |
 | `include/repositories/RepositorioCRUD.h:226` | `// Y si la escritura FALLA, la mutacion se DESHACE.` — el comentario que explica el por que. |
 | `include/repositories/RepositorioCRUD.h:236` | `try {` — el `try/catch` del `persistir()` en `alta()`. |
 | `include/repositories/RepositorioCRUD.h:239` | `_arbol.eliminar(entidad);` — se deshace la insercion. |
@@ -652,9 +652,9 @@ datos— se reportaria como un "Error: ..." mas y nadie la encontraria.
 | `include/exceptions/ExcepcionesSistema.h:71` | `class TurnoOcupadoException : public ExcepcionSistema {` |
 | `include/exceptions/ExcepcionesSistema.h:77` | `class TurnoNoExisteException : public ExcepcionSistema {` |
 | `include/exceptions/ExcepcionesSistema.h:92` | `class FormatoDesconocidoException : public ExcepcionSistema {` |
-| `src/main.cpp:53` | `} catch (const ExcepcionSistema& e) {` — un solo `catch` para las siete. |
-| `src/main.cpp:54` | `std::cerr << "Error: " << e.what() << "\n";` |
-| `src/main.cpp:17` | `// El `try/catch` global vive ACA y no en la capa `ui`: la capa de interfaz` |
+| `src/main.cpp:58` | `} catch (const ExcepcionSistema& e) {` — un solo `catch` para las siete. |
+| `src/main.cpp:59` | `std::cerr << "Error: " << e.what() << "\n";` |
+| `src/main.cpp:18` | `// El `try/catch` global vive ACA y no en la capa `ui`: la capa de interfaz` |
 | `include/entities/Persona.h:234` | `} catch (const std::out_of_range&) {` — la excepcion de la biblioteca traducida al error del dominio. |
 | `include/entities/Persona.h:237` | `} catch (const std::invalid_argument&) {` |
 | `include/entities/Persona.h:238` | `// No deberia llegar aca (el formato ya se valido con` |
