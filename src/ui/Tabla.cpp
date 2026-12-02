@@ -1,9 +1,11 @@
 #include "ui/Tabla.h"
 
 #include "ui/ColorFtxui.h"
+#include "ui/Scroll.h"
 
 #include <ftxui.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -42,9 +44,19 @@ int Tabla::filas() const {
     return static_cast<int>(_filas.size());
 }
 
-ftxui::Element Tabla::renderizar() const {
+ftxui::Elements Tabla::lineas() const {
+    return lineasVentana(0, 0);
+}
+
+ftxui::Elements Tabla::lineasVentana(int inicio, int maxFilas) const {
     const std::vector<int> anchos = this->anchos();
     const Bordes& bordes = _tema.bordes();
+    const int total = filas();
+
+    const bool hayScroll = maxFilas > 0 && total > maxFilas;
+    const int maximoInicio = hayScroll ? (total - maxFilas) : 0;
+    const int desde = hayScroll ? std::min(std::max(0, inicio), maximoInicio) : 0;
+    const int hasta = hayScroll ? std::min(total, desde + maxFilas) : total;
 
     ftxui::Elements lineas;
 
@@ -61,16 +73,28 @@ ftxui::Element Tabla::renderizar() const {
     lineas.push_back(lineaBorde(anchos, bordes.esquinaSuperiorIzquierda,
                                  bordes.esquinaSuperiorDerecha));
 
-    // Las filas de datos.
-    for (const Fila& datos : _filas) {
-        lineas.push_back(fila(datos, anchos, false));
+    // Las filas de datos visibles.
+    for (int i = desde; i < hasta; ++i) {
+        lineas.push_back(fila(_filas[static_cast<std::size_t>(i)], anchos, false));
     }
 
     // El borde de abajo.
     lineas.push_back(lineaBorde(anchos, bordes.esquinaInferiorIzquierda,
                                  bordes.esquinaInferiorDerecha));
 
-    return ftxui::vbox(std::move(lineas));
+    if (hayScroll) {
+        lineas.push_back(lineaIndicadorScroll(_tema, desde, hasta, total));
+    }
+
+    return lineas;
+}
+
+ftxui::Element Tabla::renderizar() const {
+    return renderizarVentana(0, 0);
+}
+
+ftxui::Element Tabla::renderizarVentana(int inicio, int maxFilas) const {
+    return ftxui::vbox(lineasVentana(inicio, maxFilas));
 }
 
 std::vector<int> Tabla::anchos() const {

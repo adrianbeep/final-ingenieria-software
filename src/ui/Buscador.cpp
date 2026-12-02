@@ -61,7 +61,18 @@ bool Buscador::aplicarEvento(const Evento& evento) {
     _elegido = false;
     _idElegido = -1;
 
-    // EL RATON NO LO MANEJA EL BUSCADOR
+    // La rueda del raton desplaza la lista visible sin importar donde este
+    // el foco (en el texto o en la lista).
+    if (evento.boton == BotonMouse::RuedaArriba) {
+        _selector.desplazar(-1);
+        return true;
+    }
+    if (evento.boton == BotonMouse::RuedaAbajo) {
+        _selector.desplazar(1);
+        return true;
+    }
+
+    // EL CLIC DEL RATON NO LO MANEJA EL BUSCADOR
     //
     // El hit-testing lo hace la pantalla, que es la que sabe en que fila
     // dibujo cada coincidencia (con `coincidenciaEnFila`).
@@ -157,11 +168,7 @@ std::string Buscador::textoPlano() const {
 }
 
 int Buscador::coincidenciaEnFila(int y, int filaInicial) const {
-    const int indice = y - filaInicial;
-    if (indice < 0 || indice >= cantidadDeLineas()) {
-        return -1;
-    }
-    return indice;
+    return _selector.opcionEnFila(y, filaInicial);
 }
 
 void Buscador::definirFilaInicial(int fila) {
@@ -170,6 +177,42 @@ void Buscador::definirFilaInicial(int fila) {
 
 int Buscador::filaInicial() const {
     return _filaInicial;
+}
+
+void Buscador::definirFilasVisibles(int filas) {
+    _selector.definirFilasVisibles(filas);
+}
+
+int Buscador::filasVisibles() const {
+    return _selector.filasVisibles();
+}
+
+int Buscador::desplazamiento() const {
+    return _selector.desplazamiento();
+}
+
+int Buscador::inicioVisible() const {
+    return _selector.inicioVisible();
+}
+
+int Buscador::finVisible() const {
+    return _selector.finVisible();
+}
+
+bool Buscador::tieneScroll() const {
+    return _selector.tieneScroll();
+}
+
+bool Buscador::hayMasArriba() const {
+    return _selector.hayMasArriba();
+}
+
+bool Buscador::hayMasAbajo() const {
+    return _selector.hayMasAbajo();
+}
+
+bool Buscador::desplazar(int delta) {
+    return _selector.desplazar(delta);
 }
 
 // ---------------------------------------------------------------------------

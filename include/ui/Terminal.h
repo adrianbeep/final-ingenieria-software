@@ -51,9 +51,15 @@ public:
     // Restaura el terminal (idempotente).
     static void terminar();
 
+    // Alto por defecto cuando no hay terminal interactiva o reporta <= 0.
+    static constexpr int ALTO_POR_DEFECTO = 24;
+
     // El ancho y el alto del terminal, en caracteres.
     static int ancho();
     static int alto();
+
+    // Permite fijar un alto de terminal en tests (0 restaura el alto real).
+    static void definirAltoForzado(int alto);
 
     // La App de FTXUI con la que corre el ciclo de eventos, o nullptr si el
     // terminal no esta iniciado.

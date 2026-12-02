@@ -152,13 +152,29 @@ public:
     // La columna (`x`) no se mira: la opcion ocupa la linea entera.
     int opcionEnFila(int y, int filaInicial) const;
 
-    // La fila de la pantalla donde se dibuja la PRIMERA opcion.
+    // La fila de la pantalla donde se dibuja la PRIMERA opcion visible.
     //
     // La pantalla que dibuja el selector tiene que avisarle en que fila
     // arranca: sin ese numero, el clic del raton no podria saber que opcion
     // se toco.
     void definirFilaInicial(int fila);
     int filaInicial() const;
+
+    // DESPLAZAMIENTO VERTICAL (SCROLL)
+    //
+    // `definirFilasVisibles(n)` limita cuantas opciones se muestran a la vez
+    // (0 significa sin limite). El desplazamiento se ajusta automaticamente
+    // cuando cambia la seleccion para mantenerla siempre visible, y tambien
+    // puede moverse con la rueda del raton (`desplazar`).
+    void definirFilasVisibles(int filas);
+    int filasVisibles() const;
+    int desplazamiento() const;
+    int inicioVisible() const;
+    int finVisible() const;
+    bool tieneScroll() const;
+    bool hayMasArriba() const;
+    bool hayMasAbajo() const;
+    bool desplazar(int delta);
 
     // La linea de una opcion: "  3. Pediatria".
     //
@@ -193,11 +209,17 @@ private:
     // El numero del texto escrito, o -1 si el texto no es un numero.
     int numeroDe(const std::string& texto) const;
 
+    int maximoDesplazamiento() const;
+    void limitarDesplazamiento();
+    void asegurarSeleccionVisible();
+
     std::string _titulo;
     std::vector<std::string> _opciones;
 
     int _seleccion = 0;
     int _filaInicial = 0;
+    int _desplazamiento = 0;
+    int _filasVisibles = 0;
 
     // El numero que el usuario esta escribiendo (vacio si no escribio nada).
     std::string _numeroDigitado;

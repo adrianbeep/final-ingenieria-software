@@ -79,11 +79,25 @@ public:
     // Agrega una fila armada (con sus roles y su atenuacion).
     void agregarFila(const Fila& fila);
 
+    // Cantidad de lineas fijas del marco de una tabla: borde superior,
+    // cabecera, separador y borde inferior.
+    static constexpr int LINEAS_MARCO = 4;
+
     // La cantidad de filas de datos (las cabeceras no son filas).
     int filas() const;
 
-    // El render de la tabla.
+    // El render de la tabla completa.
     ftxui::Element renderizar() const;
+
+    // El render de una ventana de filas (desde `inicio`, hasta `maxFilas`),
+    // manteniendo fijas las cabeceras, los bordes y los anchos de todas las
+    // filas. Si `maxFilas <= 0` o todas las filas entran, dibuja la tabla
+    // completa; si desborda, agrega un indicador de scroll debajo.
+    ftxui::Element renderizarVentana(int inicio, int maxFilas) const;
+
+    // Las lineas individuales de la tabla completa o de una ventana.
+    ftxui::Elements lineas() const;
+    ftxui::Elements lineasVentana(int inicio, int maxFilas) const;
 
 private:
     // El ancho de cada columna: el del contenido mas largo, cabecera

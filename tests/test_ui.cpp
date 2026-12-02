@@ -1589,7 +1589,8 @@ TEST_CASE("el render del buscador se puede dibujar en una pantalla de FTXUI",
         // EL TITULO, EL CAMPO Y LA LINEA DE LA COINCIDENCIA.
         CHECK(lineas[2].find("Buscar paciente") != std::string::npos);
         CHECK(lineas[3].find("Nombre, apellido o DNI: Garcia|") != std::string::npos);
-        CHECK(lineas[4].find("1. 7 · Garcia · Ana · 2020391") != std::string::npos);
+        CHECK(lineas[4].find("1. Garcia · Ana · 2020391") != std::string::npos);
+        CHECK(lineas[4].find("7 · ") == std::string::npos);
     }
 
     // UN CLIC EN LA FILA DE UNA COINCIDENCIA LA ELIGE
@@ -1717,10 +1718,11 @@ TEST_CASE("el buscador muestra las columnas que declara la configuracion",
 
     // LA LINEA DE LA COINCIDENCIA
     //
-    // Son las celdas de las columnas del buscador (id, apellido, nombre y
-    // dni), en ese orden y unidas por un punto.
+    // Son las celdas de las columnas del buscador (apellido, nombre y dni,
+    // sin id), en ese orden y unidas por un punto.
     const std::string texto = motor.vistaTextoPlano();
-    CHECK(texto.find("7 · García · Ana · 2020391") != std::string::npos);
+    CHECK(texto.find("García · Ana · 2020391") != std::string::npos);
+    CHECK(texto.find("7 · ") == std::string::npos);
 }
 
 TEST_CASE("con el texto vacio el buscador muestra los activos",
@@ -2226,9 +2228,10 @@ TEST_CASE("el buscador de medicos muestra las columnas que declara la configurac
     escribir(motor, "Sosa");
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
 
-    // ID, APELLIDO, NOMBRE, ESPECIALIDAD Y LEGAJO.
+    // APELLIDO, NOMBRE, ESPECIALIDAD Y LEGAJO (sin id).
     const std::string texto = motor.vistaTextoPlano();
-    CHECK(texto.find("3 · Sosa · Camila · Traumatología · LEG-1003") != std::string::npos);
+    CHECK(texto.find("Sosa · Camila · Traumatología · LEG-1003") != std::string::npos);
+    CHECK(texto.find("3 · ") == std::string::npos);
 }
 
 TEST_CASE("la baja de un medico pasa por el buscador y termina en la confirmacion",
@@ -3095,22 +3098,24 @@ TEST_CASE("el buscador de agendar muestra las mismas columnas que las pantallas 
 
     ui::Pantallas::PantallaTurnos& pantalla = *escenario.puntero;
 
-    // EL PACIENTE: id, apellido, nombre y dni
+    // EL PACIENTE: apellido, nombre y dni (sin id)
     pantalla.manejar(eventoCaracter('1'));
     escribir(pantalla, "García");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));  // busca
-    CHECK(pantalla.vistaTextoPlano().find("7 · García · Ana · 2020391") != std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("García · Ana · 2020391") != std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("7 · ") == std::string::npos);
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));  // elige
 
     // LA ESPECIALIDAD: el selector va ENTRE los dos buscadores
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));  // elige Cardiologia
     CHECK(pantalla.vista() == "Busqueda");
 
-    // EL MEDICO: id, apellido, nombre, especialidad y legajo
+    // EL MEDICO: apellido, nombre, especialidad y legajo (sin id)
     escribir(pantalla, "Pérez");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));  // busca
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find("3 · Pérez · Beto · ") != std::string::npos);
+    CHECK(texto.find("Pérez · Beto · ") != std::string::npos);
+    CHECK(texto.find("3 · ") == std::string::npos);
     CHECK(texto.find("LEG-1001") != std::string::npos);
 }
 
@@ -3564,24 +3569,24 @@ TEST_CASE("con el texto vacio el buscador de turnos lista los turnos que la acci
     pantalla.manejar(eventoCaracter('2'));
     CHECK(pantalla.vista() == "Busqueda");
     const std::string paraCancelar = pantalla.vistaTextoPlano();
-    CHECK(paraCancelar.find("31 · ") != std::string::npos);
-    CHECK(paraCancelar.find("32 · ") == std::string::npos);
+    CHECK(paraCancelar.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(paraCancelar.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // REPROGRAMAR Y MODIFICAR: la misma regla (son las dos acciones mas).
     pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('3'));
-    CHECK(pantalla.vistaTextoPlano().find("32 · ") == std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('4'));
-    CHECK(pantalla.vistaTextoPlano().find("32 · ") == std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // VER DETALLE: TODOS (un cancelado se puede ver: es su historia).
     pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('7'));
     const std::string paraVer = pantalla.vistaTextoPlano();
-    CHECK(paraVer.find("31 · ") != std::string::npos);
-    CHECK(paraVer.find("32 · ") != std::string::npos);
+    CHECK(paraVer.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(paraVer.find("2027-03-11 · 10:30 · ") != std::string::npos);
 }
 
 TEST_CASE("el buscador de turnos busca en la fila completa del turno",
@@ -3591,51 +3596,51 @@ TEST_CASE("el buscador de turnos busca en la fila completa del turno",
 
     // POR EL NOMBRE DEL PACIENTE
     std::string texto = buscarEnElBuscadorDeTurnos(pantalla, "Ana");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // POR EL APELLIDO DEL PACIENTE (con tilde)
     texto = buscarEnElBuscadorDeTurnos(pantalla, "García");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // POR EL APELLIDO DEL PACIENTE (SIN tilde: la comparacion las ignora)
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Garcia");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // POR EL NOMBRE DEL MEDICO (con tilde)
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Gómez");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // POR LA ESPECIALIDAD
     //
     // El catalogo escribe "Cardiología" y el buscador no distingue tildes:
     // "Cardiologia" (sin tilde) lo encuentra igual.
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Cardiologia");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // POR EL CONSULTORIO
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Consultorio 3");
-    CHECK(texto.find("32 · ") != std::string::npos);
-    CHECK(texto.find("31 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") == std::string::npos);
 
     // POR EL ESTADO
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Cancelado");
-    CHECK(texto.find("32 · ") != std::string::npos);
-    CHECK(texto.find("31 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") == std::string::npos);
 
     // POR LA FECHA
     texto = buscarEnElBuscadorDeTurnos(pantalla, "2027-03-11");
-    CHECK(texto.find("32 · ") != std::string::npos);
-    CHECK(texto.find("31 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") == std::string::npos);
 
     // POR EL ID
     texto = buscarEnElBuscadorDeTurnos(pantalla, "31");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 }
 
 TEST_CASE("el buscador de turnos no distingue mayusculas", turnos_buscador_mayusculas) {
@@ -3644,13 +3649,13 @@ TEST_CASE("el buscador de turnos no distingue mayusculas", turnos_buscador_mayus
 
     // "ana" encuentra a "Ana García".
     const std::string texto = buscarEnElBuscadorDeTurnos(pantalla, "ana");
-    CHECK(texto.find("31 · ") != std::string::npos);
-    CHECK(texto.find("32 · ") == std::string::npos);
+    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
 
     // Y "ANA" tambien (las mayusculas no cuentan).
     const std::string mayusculas = buscarEnElBuscadorDeTurnos(pantalla, "ANA");
-    CHECK(mayusculas.find("31 · ") != std::string::npos);
-    CHECK(mayusculas.find("32 · ") == std::string::npos);
+    CHECK(mayusculas.find("2027-03-10 · 09:00 · ") != std::string::npos);
+    CHECK(mayusculas.find("2027-03-11 · 10:30 · ") == std::string::npos);
 }
 
 TEST_CASE("un texto que no coincide dice que no hay coincidencias",
@@ -3669,7 +3674,7 @@ TEST_CASE("un texto que no coincide dice que no hay coincidencias",
     CHECK(pantalla.vista() == "Busqueda");
 }
 
-TEST_CASE("la linea de la coincidencia del buscador de turnos tiene las seis columnas de la lista",
+TEST_CASE("la linea de la coincidencia del buscador de turnos muestra fecha, hora, paciente, medico y estado sin id",
            turnos_buscador_linea_de_la_coincidencia) {
     EscenarioBuscadorTurnos escenario("turnos_buscador_linea_de_la_coincidencia");
     ui::Pantallas::PantallaTurnos& pantalla = *escenario.puntero;
@@ -3678,12 +3683,11 @@ TEST_CASE("la linea de la coincidencia del buscador de turnos tiene las seis col
     escribir(pantalla, "Ana");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
-    // ID · FECHA · HORA · PACIENTE · MEDICO · ESTADO
-    //
-    // Son las seis columnas de la lista (`filaDe`), no las diez de la ficha.
+    // FECHA · HORA · PACIENTE · MEDICO · ESTADO (sin id).
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find("31 · 2027-03-10 · 09:00 · Ana García · Laura Gómez · Activo")
+    CHECK(texto.find("2027-03-10 · 09:00 · Ana García · Laura Gómez · Activo")
           != std::string::npos);
+    CHECK(texto.find("31 · ") == std::string::npos);
 }
 
 TEST_CASE("las cuatro acciones de turnos llegan a su destino con el buscador",
@@ -3765,8 +3769,10 @@ TEST_CASE("el raton mueve el resaltado del buscador de turnos y no confirma",
         // EL TITULO, EL CAMPO Y LAS DOS COINCIDENCIAS.
         CHECK(lineas[2].find("Buscar turno") != std::string::npos);
         CHECK(lineas[3].find("Paciente, medico, especialidad") != std::string::npos);
-        CHECK(lineas[4].find("1. 31 · ") != std::string::npos);
-        CHECK(lineas[5].find("2. 32 · ") != std::string::npos);
+        CHECK(lineas[4].find("1. 2027-03-10 · 09:00 · ") != std::string::npos);
+        CHECK(lineas[4].find("31 · ") == std::string::npos);
+        CHECK(lineas[5].find("2. 2027-03-11 · 10:30 · ") != std::string::npos);
+        CHECK(lineas[5].find("32 · ") == std::string::npos);
     }
 
     // UN CLIC EN LA SEGUNDA COINCIDENCIA
@@ -3779,7 +3785,7 @@ TEST_CASE("el raton mueve el resaltado del buscador de turnos y no confirma",
     // EL CLIC NO ELIGE: la confirmacion es el Enter.
     CHECK(pantalla.vista() == "Busqueda");
     // Pero el resaltado se movio a la segunda coincidencia.
-    CHECK(lineaDeLaOpcionElegida(pantalla.vistaTextoPlano()).find("32 · ")
+    CHECK(lineaDeLaOpcionElegida(pantalla.vistaTextoPlano()).find("2027-03-11 · 10:30 · ")
           != std::string::npos);
 
     borrarNoColor();
@@ -7588,4 +7594,164 @@ TEST_CASE("el flujo de agendar muestra lo que la pantalla trata",
                   == ui::aFtxui(*tema.secundario()));
         }
     }
+}
+
+namespace {
+
+struct AltoTerminalGuard {
+    explicit AltoTerminalGuard(int alto) { ui::Terminal::definirAltoForzado(alto); }
+    ~AltoTerminalGuard() { ui::Terminal::definirAltoForzado(0); }
+};
+
+} // namespace
+
+TEST_CASE("la tabla con ventana mantiene cabeceras fijas y muestra indicador de scroll",
+           tabla_renderizar_ventana_scroll) {
+    definirNoColor("1");
+    ui::Theme::recargarEntorno();
+
+    ui::Tabla tabla({"ID", "Nombre"});
+    for (int i = 1; i <= 10; ++i) {
+        tabla.agregarFila({std::to_string(i), "Persona" + std::to_string(i)});
+    }
+
+    const std::vector<std::string> inicio =
+        renderizarLineas(tabla.renderizarVentana(0, 3), 40, 10);
+    // Cabecera fija en la fila 1, filas 1..3 visibles e indicador debajo.
+    CHECK(inicio[1].find("ID") != std::string::npos);
+    CHECK(inicio[1].find("Nombre") != std::string::npos);
+    CHECK(inicio[3].find("Persona1") != std::string::npos);
+    CHECK(inicio[5].find("Persona3") != std::string::npos);
+    CHECK(inicio[7].find("Mostrando 1-3 de 10") != std::string::npos);
+
+    // Desplazar mas alla del tope se limita al final (8..10).
+    const std::vector<std::string> final =
+        renderizarLineas(tabla.renderizarVentana(99, 3), 40, 10);
+    CHECK(final[1].find("ID") != std::string::npos);
+    CHECK(final[3].find("Persona8") != std::string::npos);
+    CHECK(final[5].find("Persona10") != std::string::npos);
+    CHECK(final[7].find("Mostrando 8-10 de 10") != std::string::npos);
+
+    borrarNoColor();
+    ui::Theme::recargarEntorno();
+}
+
+TEST_CASE("el buscador y el listado de pacientes hacen scroll vertical manteniendo el pie visible",
+           crud_pacientes_scroll_buscador_y_listado) {
+    definirNoColor("1");
+    ui::Theme::recargarEntorno();
+    AltoTerminalGuard alto(10);
+
+    Escenario escenario("crud_pacientes_scroll_buscador_y_listado");
+    for (int i = 1; i <= 12; ++i) {
+        const std::string dni = std::to_string(2000000 + i);
+        escenario.pacientes.alta(
+            pacienteDePrueba(100 + i, "Nombre", "Apellido" + std::string(1, static_cast<char>('A' + i - 1)), dni));
+    }
+    ui::CrudPersonas<Paciente>& motor = *escenario.puntero;
+
+    // 1) BUSCADOR: alto 10 -> 4 lineas arriba, 1 pie abajo -> 4 filas visibles + 1 indicador.
+    motor.manejar(eventoCaracter('2'));
+    CHECK(motor.vista() == "Busqueda");
+    std::vector<std::string> lineas = renderizarLineas(motor.renderizar(), 90, 10);
+    CHECK(lineas[4].find("1. ApellidoA · Nombre · 2000001") != std::string::npos);
+    CHECK(lineas[4].find("101 · ") == std::string::npos);
+    CHECK(lineas[8].find("Mostrando 1-4 de 12") != std::string::npos);
+    CHECK(lineas[9].find("Esc: volver") != std::string::npos);
+
+    // Rueda abajo desplaza la ventana del buscador y el clic elige la fila desplazada.
+    ui::Evento ruedaAbajo;
+    ruedaAbajo.boton = ui::BotonMouse::RuedaAbajo;
+    ruedaAbajo.x = 5;
+    ruedaAbajo.y = 5;
+    CHECK(motor.manejar(ruedaAbajo) == true);
+    CHECK(motor.manejar(ruedaAbajo) == true);
+    lineas = renderizarLineas(motor.renderizar(), 90, 10);
+    CHECK(lineas[4].find("3. ApellidoC · Nombre · 2000003") != std::string::npos);
+    CHECK(lineas[8].find("Mostrando 3-6 de 12") != std::string::npos);
+    CHECK(lineas[9].find("Esc: volver") != std::string::npos);
+
+    // Clic en fila 4 selecciona el indice 2 ("ApellidoC", entidad id 103).
+    ui::Evento clic;
+    clic.boton = ui::BotonMouse::Izquierdo;
+    clic.x = 5;
+    clic.y = 4;
+    CHECK(motor.manejar(clic) == true);
+    CHECK(lineaDeLaOpcionElegida(motor.vistaTextoPlano()).find("ApellidoC") != std::string::npos);
+
+    // Volver al menu y abrir LISTADO.
+    motor.manejar(eventoTecla(ui::TipoTecla::Escape));
+    motor.manejar(eventoCaracter('4'));
+    CHECK(motor.vista() == "Listado");
+
+    // Alto 10 -> 2 arriba + 4 marco tabla + 1 pie = 7 fijas -> 2 filas visibles + 1 indicador.
+    lineas = renderizarLineas(motor.renderizar(), 120, 10);
+    CHECK(lineas[3].find("id") != std::string::npos);
+    CHECK(lineas[5].find("ApellidoA") != std::string::npos);
+    CHECK(lineas[8].find("Mostrando 1-2 de 12") != std::string::npos);
+    CHECK(lineas[9].find("Esc: volver") != std::string::npos);
+
+    // Flecha abajo y rueda abajo desplazan el listado; la cabecera y el pie siguen fijos.
+    CHECK(motor.manejar(eventoTecla(ui::TipoTecla::FlechaAbajo)) == true);
+    CHECK(motor.manejar(ruedaAbajo) == true);
+    lineas = renderizarLineas(motor.renderizar(), 120, 10);
+    CHECK(lineas[3].find("id") != std::string::npos);
+    CHECK(lineas[5].find("ApellidoC") != std::string::npos);
+    CHECK(lineas[8].find("Mostrando 3-4 de 12") != std::string::npos);
+    CHECK(lineas[9].find("Esc: volver") != std::string::npos);
+
+    borrarNoColor();
+    ui::Theme::recargarEntorno();
+}
+
+TEST_CASE("el listado de turnos y la agenda del calendario soportan scroll vertical",
+           turnos_y_calendario_scroll_vertical) {
+    definirNoColor("1");
+    ui::Theme::recargarEntorno();
+    AltoTerminalGuard alto(12);
+
+    EscenarioTurnos escenario("turnos_y_calendario_scroll_vertical");
+    escenario.pacientes.alta(pacienteDePrueba(1, "Ana", "Gomez", "2020391"));
+    escenario.medicos.alta(
+        medicoConEspecialidad(1, "Beto", "Perez", "LEG-1001", Especialidad::CARD));
+    for (int i = 0; i < 8; ++i) {
+        escenario.turnos.alta(Turno(200 + i, 1, 1, Especialidad::CARD, Fecha(2027, 3, 10),
+                                    Hora(8 + i, 0), 30, "Cons " + std::to_string(i + 1)));
+    }
+
+    // LISTADO DE TURNOS: alto 12 -> 2 arriba + 4 marco + 1 pie = 7 fijas -> 4 filas + 1 indicador.
+    ui::Pantallas::PantallaTurnos& turnos = *escenario.puntero;
+    turnos.manejar(eventoCaracter('5'));
+    CHECK(turnos.vista() == "Listado");
+    std::vector<std::string> lineas = renderizarLineas(turnos.renderizar(), 100, 12);
+    CHECK(lineas[5].find("08:00") != std::string::npos);
+    CHECK(lineas[10].find("Mostrando 1-4 de 8") != std::string::npos);
+    CHECK(lineas[11].find("Esc: volver") != std::string::npos);
+
+    CHECK(turnos.manejar(eventoTecla(ui::TipoTecla::FlechaAbajo)) == true);
+    lineas = renderizarLineas(turnos.renderizar(), 100, 12);
+    CHECK(lineas[5].find("09:00") != std::string::npos);
+    CHECK(lineas[10].find("Mostrando 2-5 de 8") != std::string::npos);
+
+    // AGENDA DEL CALENDARIO: alto 12 -> 3 arriba + 4 marco + 2 abajo (mensaje + pie) -> 2 filas + 1 indicador.
+    ui::Pantallas::PantallaCalendario calendario(escenario.aplicacion, escenario.pacientes,
+                                                 escenario.medicos, escenario.servicio,
+                                                 Fecha(2027, 3, 10));
+    calendario.manejar(eventoCaracter('3'));
+    CHECK(calendario.vista() == "Agenda");
+    CHECK(calendario.diaDeLaAgenda() == 10);
+
+    CHECK(calendario.manejar(eventoTecla(ui::TipoTecla::FlechaAbajo)) == true);
+    CHECK(calendario.manejar(eventoTecla(ui::TipoTecla::FlechaAbajo)) == true);
+    lineas = renderizarLineas(calendario.renderizar(), 100, 12);
+    CHECK(lineas[6].find("10:00") != std::string::npos);
+    CHECK(lineas[9].find("Mostrando 3-4 de 8") != std::string::npos);
+    CHECK(lineas[11].find("Esc: volver") != std::string::npos);
+
+    // Cambiar de dia sigue funcionando normalmente.
+    CHECK(calendario.manejar(eventoTecla(ui::TipoTecla::FlechaDerecha)) == true);
+    CHECK(calendario.diaDeLaAgenda() == 11);
+
+    borrarNoColor();
+    ui::Theme::recargarEntorno();
 }

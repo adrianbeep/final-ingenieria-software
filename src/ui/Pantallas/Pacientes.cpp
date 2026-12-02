@@ -147,8 +147,8 @@ CrudPersonas<Paciente>::Config configDePacientes(RepositorioPacientes& repositor
     //
     // Las columnas que muestra el buscador son las que AYUDAN a reconocer a
     // la persona: el apellido y el nombre (que es como se la llama) y el dni
-    // (que es lo que la distingue de los homonimos). El id va primero: es lo
-    // que el buscador devuelve.
+    // (que es lo que la distingue de los homonimos). El id viaja en la
+    // coincidencia, no en la fila mostrada.
     config.columnasBuscador = columnasDelBuscadorDePacientes();
     config.pistaBuscador = pistaDelBuscadorDePacientes();
 
