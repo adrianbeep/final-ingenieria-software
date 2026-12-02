@@ -3937,9 +3937,15 @@ TEST_CASE("buscar por estado y por consultorio devuelve las coincidencias",
     const std::string porEstado = pantalla.vistaTextoPlano();
     // Los turnos se distinguen por su id: el consultorio no es una columna de
     // la lista.
-    CHECK(porEstado.find("32") != std::string::npos);
+    //
+    // SE BUSCA LA FILA DEL TURNO, NO EL NUMERO SUELTO
+    //
+    // El id abre su fila ("31 | ..."), pero los MISMOS digitos pueden
+    // aparecer dentro de la fecha ("2026-12-31"): buscar el numero suelto
+    // haria fallar el test segun el dia del reloj.
+    CHECK(lineaQueEmpiezaCon(porEstado, "32 | ") != "");
     // El otro turno NO aparece: solo las coincidencias.
-    CHECK(porEstado.find("31") == std::string::npos);
+    CHECK(lineaQueEmpiezaCon(porEstado, "31 | ") == "");
 
     // POR CONSULTORIO
     pantalla.manejar(eventoCaracter('0'));
@@ -3949,8 +3955,8 @@ TEST_CASE("buscar por estado y por consultorio devuelve las coincidencias",
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
     CHECK(pantalla.vista() == "Resultados");
     const std::string porConsultorio = pantalla.vistaTextoPlano();
-    CHECK(porConsultorio.find("31") != std::string::npos);
-    CHECK(porConsultorio.find("32") == std::string::npos);
+    CHECK(lineaQueEmpiezaCon(porConsultorio, "31 | ") != "");
+    CHECK(lineaQueEmpiezaCon(porConsultorio, "32 | ") == "");
 }
 
 TEST_CASE("buscar con un codigo de especialidad que no existe muestra el error del dominio",
