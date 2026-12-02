@@ -119,6 +119,10 @@ make dist                                # deja el .zip en dist/
 La version sale del archivo [`VERSION`](VERSION), que es la fuente unica: los
 dos caminos de build leen el mismo.
 
+Para **publicar** una release nueva (el orden de los pasos importa: el tag va
+DESPUES del merge), el procedimiento paso a paso esta en
+[docs/releases.md](docs/releases.md).
+
 ## La aplicacion
 
 Nueve opciones: Pacientes, Medicos, Turnos, Reportes, Calendario, Configuracion, Acerca de, Tema y Salir.

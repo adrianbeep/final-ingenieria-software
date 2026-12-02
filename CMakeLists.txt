@@ -3,6 +3,11 @@ cmake_minimum_required(VERSION 3.16)
 # La version sale del archivo VERSION, que es la fuente UNICA de la verdad:
 # el CMakeLists.txt y el Makefile de fallback leen el MISMO archivo, asi que
 # el numero del paquete no puede quedar desactualizado en uno de los dos.
+#
+# OJO: el archivo VERSION tiene que ser UNA linea con el numero y nada mas
+# (el Makefile lo lee con `$(file <VERSION)`). Para cambiar la version de una
+# release se edita ese archivo, y el procedimiento completo esta en
+# `docs/releases.md`.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" APP_VERSION)
 string(STRIP "${APP_VERSION}" APP_VERSION)
 
