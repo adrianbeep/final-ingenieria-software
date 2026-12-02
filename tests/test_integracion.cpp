@@ -86,14 +86,14 @@ Fallo capturarTipo(F funcion) {
 
 // El directorio temporal donde estos tests escriben sus archivos.
 //
-// Es una base propia: los tests de la Fase 4 (`sistema_turnos_fase4`) y los
-// de la Fase 5 (`sistema_turnos_fase5`) borran la suya con `remove_all` en su
+// Es una base propia: los tests de la Fase 4 (`TurnosMedicos_fase4`) y los
+// de la Fase 5 (`TurnosMedicos_fase5`) borran la suya con `remove_all` en su
 // primera llamada, y si compartieran base cada grupo se borraria el archivo
 // al otro.
 std::filesystem::path directorioDePruebas() {
     static const std::filesystem::path directorio = [] {
         const std::filesystem::path base =
-            std::filesystem::temp_directory_path() / "sistema_turnos_integracion";
+            std::filesystem::temp_directory_path() / "TurnosMedicos_integracion";
         std::error_code error;
         std::filesystem::remove_all(base, error);
         std::filesystem::create_directories(base, error);

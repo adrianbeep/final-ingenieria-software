@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(sistema_turnos LANGUAGES CXX)
+project(TurnosMedicos LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
 # Estandar: C++17 estricto. EXTENSIONS OFF a proposito (-std=c++17, no gnu++17).
@@ -207,9 +207,9 @@ target_link_libraries(servicios PUBLIC core pacientes medicos turnos repositorio
 # Enlaza `repositorios_concretos` porque el `main` arma los tres
 # repositorios (son la composicion de la aplicacion) y `ui` porque las
 # pantallas y el motor viven ahi.
-add_executable(sistema_turnos src/main.cpp)
-target_include_directories(sistema_turnos PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_link_libraries(sistema_turnos PRIVATE ui warnings ftxui Threads::Threads repositorios_concretos)
+add_executable(TurnosMedicos src/main.cpp)
+target_include_directories(TurnosMedicos PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(TurnosMedicos PRIVATE ui warnings ftxui Threads::Threads repositorios_concretos)
 
 # ---------------------------------------------------------------------------
 # Tests. El objetivo existe desde la Fase 0 para que la Fase 1 solo AGREGUE

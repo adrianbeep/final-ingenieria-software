@@ -40,7 +40,7 @@ namespace {
 std::filesystem::path directorioDePruebas() {
     static const std::filesystem::path directorio = [] {
         const std::filesystem::path base =
-            std::filesystem::temp_directory_path() / "sistema_turnos_criterios";
+            std::filesystem::temp_directory_path() / "TurnosMedicos_criterios";
         std::error_code error;
         std::filesystem::remove_all(base, error);
         std::filesystem::create_directories(base, error);

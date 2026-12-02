@@ -80,7 +80,7 @@ Fallo capturarTipo(F funcion) {
 std::filesystem::path directorioDePruebas() {
     static const std::filesystem::path directorio = [] {
         const std::filesystem::path base =
-            std::filesystem::temp_directory_path() / "sistema_turnos_fase5";
+            std::filesystem::temp_directory_path() / "TurnosMedicos_fase5";
         std::error_code error;
         std::filesystem::remove_all(base, error);
         std::filesystem::create_directories(base, error);

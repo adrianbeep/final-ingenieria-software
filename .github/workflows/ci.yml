@@ -112,7 +112,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: El ejecutable arranca
-        run: ./build/bin/sistema_turnos
+        run: ./build/bin/TurnosMedicos
 
       - name: Build con el Makefile de fallback
         run: |

@@ -13,7 +13,7 @@ para cada una:
   verificadas contra el codigo.
 
 Las decisiones de diseno que se citan estan todas en
-[`docs/decisiones.md`](decisiones.md) (54 decisiones, cada una con su
+[`docs/decisiones.md`](decisiones.md) (55 decisiones, cada una con su
 alternativa descartada y su por que) y el mapeo de los 9 requisitos
 obligatorios a sus lineas esta en
 [`docs/trazabilidad.md`](trazabilidad.md).
