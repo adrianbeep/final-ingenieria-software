@@ -1,0 +1,99 @@
+name: Release
+
+# El paquete PORTABLE de la aplicacion: un .zip por sistema operativo, con el
+# ejecutable y la `data/` juntos.
+#
+# Se dispara con un TAG (`v1.0.0`), no con un push a main: una release es un
+# evento, y lo que se descarga tiene que poder nombrarse con una version.
+#
+# El workflow ARMA los .zip con CMake + CPack (el camino principal). El
+# Makefile de fallback tambien sabe armar el paquete (`make dist`), pero el
+# que se publica es el de CMake: es el que compila el CI y el que se
+# verifica con los tests.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  empaquetar:
+    name: Empaquetar (${{ matrix.so }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            so: Linux
+          - os: windows-latest
+            so: Windows
+    steps:
+      - uses: actions/checkout@v4
+
+      # La imagen del runner YA trae cmake, ninja y g++: instalarlos con apt
+      # es una red de seguridad, no un requisito (mismo criterio que ci.yml: un
+      # gate que depende de la red para algo que ya esta instalado es un gate
+      # que falla solo).
+      - name: Instalar toolchain
+        run: |
+          if ! command -v cmake >/dev/null 2>&1 || \
+             ! command -v ninja >/dev/null 2>&1 || \
+             ! command -v g++   >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y cmake ninja-build g++
+          fi
+
+      - name: Compilar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      # Los tests van ANTES de empaquetar: no se publica un paquete de un
+      # commit que no pasa los tests.
+      - name: Tests (ctest)
+        run: ctest --test-dir build --output-on-failure
+
+      # El nombre del paquete sale de la VERSION del repo, y CPack le agrega el
+      # sistema operativo: `TurnosMedicos-<VERSION>-<SO>.zip`.
+      - name: Empaquetar
+        run: cpack --config build/CPackConfig.cmake
+
+      # El zip se sube como artefacto del run: se puede bajar desde la pestana
+      # Actions sin esperar a que exista la release.
+      - name: Subir el paquete
+        uses: actions/upload-artifact@v4
+        with:
+          name: TurnosMedicos-${{ matrix.so }}
+          path: TurnosMedicos-*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publicar la release
+    # Corre SOLO si los dos paquetes se armaron bien: no se publica una
+    # release con un solo sistema operativo.
+    needs: empaquetar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Bajar los paquetes
+        uses: actions/download-artifact@v4
+        with:
+          path: paquetes
+
+      # La release se crea con el tag que disparo el workflow, y los .zip van
+      # adjuntos. Los NOTAS las genera GitHub a partir de los commits.
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            paquetes/TurnosMedicos-Linux/TurnosMedicos-*.zip \
+            paquetes/TurnosMedicos-Windows/TurnosMedicos-*.zip \
+            --title "TurnosMedicos $TAG" \
+            --generate-notes

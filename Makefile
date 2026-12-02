@@ -30,6 +30,53 @@ LDFLAGS := -lpthread
 
 BUILD_DIR := bin
 
+# El paquete portable: el ejecutable y la `data/` JUNTOS, en un arbol que el
+# usuario descomprime donde quiere.
+#
+# Es la version sin CMake del `cpack` de CMakeLists.txt: el Makefile es el
+# camino de fallback para una maquina SIN CMake, asi que tambien tiene que
+# poder armar el paquete.
+#
+# La `data/` va AL LADO del ejecutable porque la decision 55 dice que la
+# carpeta de datos se busca primero en la carpeta del ejecutable. Y el arbol
+# tiene que quedar en una carpeta con permiso de escritura: la aplicacion
+# escribe en los `.dat` de trabajo.
+DIST_DIR  := dist
+DIST_NAME := TurnosMedicos
+DIST_DIR_TREE := $(DIST_DIR)/$(DIST_NAME)
+
+# La version sale del archivo VERSION, que es la fuente UNICA de la verdad: el
+# CMakeLists.txt lee el MISMO archivo. Asi el numero del paquete no puede
+# quedar desactualizado en uno de los dos caminos de build.
+#
+# `$(file <VERSION)` es la funcion NATIVA de make para leer un archivo: no
+# necesita `cat`, `sed` ni `grep`, que en Windows no existen (el shell de make
+# ahi es `cmd`). Y `$(shell ...)` con parentesis adentro rompe el parser de
+# make ("unterminated call to function"), asi que esta forma es la que
+# funciona en las dos plataformas.
+#
+# OJO: `VERSION` se define ANTES de `DIST_ZIP_NAME`, porque `:=` expande en
+# el momento de la asignacion: si se definiera despues, el `.zip` saldria sin
+# version.
+VERSION := $(file <VERSION)
+
+# El sistema operativo, con el MISMO nombre que usa CPack
+# (`CMAKE_SYSTEM_NAME`): asi los dos caminos de build producen el mismo nombre
+# de archivo.
+#
+# OJO: `SO` se define ANTES de `DIST_ZIP_NAME`, porque `:=` expande en el
+# momento de la asignacion.
+ifeq ($(OS),Windows_NT)
+  SO := Windows
+else
+  SO := Linux
+endif
+
+# El nombre del .zip, SIN el directorio: la recipe hace `cd $(DIST_DIR)` antes
+# de comprimir, asi que el comando ve el directorio de trabajo ya cambiado.
+DIST_ZIP_NAME := $(DIST_NAME)-$(VERSION)-$(SO).zip
+DIST_ZIP := $(DIST_DIR)/$(DIST_ZIP_NAME)
+
 # OJO: `VENDOR_OBJ` se define ACA y no arriba, porque `:=` expande en el
 # momento de la asignacion: si se declarara antes de `BUILD_DIR`, el
 # prefijo quedaria vacio y el objeto se llamaria `/ftxui.o`.
@@ -67,8 +114,17 @@ HEADERS := $(wildcard include/*.h) $(wildcard include/*/*.h) $(wildcard include/
 
 ifeq ($(OS),Windows_NT)
   EXE := .exe
+  # `zip` NO existe en Windows: el .zip se arma con Compress-Archive, que es
+  # de PowerShell (viene con Windows). En Linux se usa el `zip` de linea de
+  # comandos, que esta en la imagen del CI.
+  #
+  # OJO: el `cd` de la recipe cambia el directorio de trabajo, asi que las
+  # rutas del comando van RELATIVAS a `dist/`: `$(DIST_NAME)` (la carpeta) y
+  # el nombre del .zip.
+  ZIP := powershell -NoProfile -Command Compress-Archive -Path '$(DIST_NAME)' -DestinationPath '$(DIST_ZIP_NAME)' -Force
 else
   EXE :=
+  ZIP := zip -r $(DIST_ZIP_NAME) $(DIST_NAME)
 endif
 
 TARGET      := $(BUILD_DIR)/TurnosMedicos$(EXE)
@@ -78,17 +134,34 @@ TEST_TARGET := $(BUILD_DIR)/tests$(EXE)
 # En Windows, `del` NO acepta rutas con barra hacia adelante: las interpreta
 # como switches (del /q bin/app.exe -> "formato del parametro incorrecto").
 # Por eso las rutas se convierten a barra invertida antes de borrarse.
+#
+# Lo mismo pasa con `mkdir`: `cmd /c mkdir dist/TurnosMedicos` toma
+# `/TurnosMedicos` por un switch y falla con "la sintaxis del comando no es
+# correcta". Por eso la ruta del arbol del paquete se convierte ACA, una sola
+# vez, y se usa esa en todos los comandos de Windows.
 ifeq ($(OS),Windows_NT)
+  DIST_TREE := $(subst /,\,$(DIST_DIR_TREE))
   MKDIR    := cmd /c mkdir
   DEL_BINS := cmd /c del /q $(subst /,\,$(TARGET)) $(subst /,\,$(TEST_TARGET)) $(subst /,\,$(VENDOR_OBJ)) 2>nul
   DEL_DIR  := cmd /c rmdir /s /q $(subst /,\,$(BUILD_DIR))
+  DEL_DIST := cmd /c rmdir /s /q $(subst /,\,$(DIST_DIR)) 2>nul
+  # `cp -r` NO existe en Windows: se usa `xcopy`, que esta en el sistema.
+  # `xcopy` copia el CONTENIDO de la carpeta cuando la fuente termina en `/e`.
+  COPY_BIN := cmd /c copy /y $(subst /,\,$(TARGET)) $(DIST_TREE)
+  COPY_DATA := cmd /c xcopy data $(DIST_TREE)\data /e /i /y /q
+  COPY_README := cmd /c copy /y README.md $(DIST_TREE)
 else
+  DIST_TREE := $(DIST_DIR_TREE)
   MKDIR    := mkdir -p
   DEL_BINS := rm -f $(TARGET) $(TEST_TARGET) $(VENDOR_OBJ)
   DEL_DIR  := rm -rf $(BUILD_DIR)
+  DEL_DIST := rm -rf $(DIST_DIR)
+  COPY_BIN := cp $(TARGET) $(DIST_DIR_TREE)/
+  COPY_DATA := cp -r data $(DIST_DIR_TREE)/data
+  COPY_README := cp README.md $(DIST_DIR_TREE)/
 endif
 
-.PHONY: all run test clean distclean rebuild
+.PHONY: all run test clean distclean rebuild dist
 
 all: $(TARGET)
 
@@ -143,3 +216,22 @@ distclean: clean
 	-$(DEL_DIR)
 
 rebuild: distclean all
+
+# ---------------------------------------------------------------------------
+# `make dist`: el paquete PORTABLE, sin CMake.
+#
+# Es el equivalente del `cpack` de CMakeLists.txt para una maquina que NO
+# tiene CMake. Arma el mismo arbol: el ejecutable y la `data/` juntos.
+#
+# El orden importa: primero se borra el `dist/` viejo (si no, la `data/` de la
+# version anterior se queda mezclada con la nueva), después se copia el
+# ejecutable, la `data/` y el README, y al final se comprime.
+# ---------------------------------------------------------------------------
+dist: $(TARGET)
+	-$(DEL_DIST)
+	$(MKDIR) $(DIST_TREE)
+	$(COPY_BIN)
+	$(COPY_DATA)
+	$(COPY_README)
+	cd $(DIST_DIR) && $(ZIP)
+	@echo "Paquete portable: $(DIST_ZIP)"

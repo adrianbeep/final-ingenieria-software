@@ -92,6 +92,33 @@ cualquier carpeta donde se lo instale.
 Si no encuentra los datos, el error **dice donde los busco** y el programa
 sale con codigo 1 (no con 0: un fallo tiene que poder detectar un script).
 
+### El paquete portable
+
+Se puede descargar el `.zip` de cada release: es el ejecutable y la `data/`
+juntos, en una carpeta. Se descomprime donde uno quiera y ya funciona.
+
+| Sistema | Archivo |
+|---|---|
+| Windows | `TurnosMedicos-<VERSION>-Windows.zip` |
+| Linux | `TurnosMedicos-<VERSION>-Linux.zip` |
+
+Se descomprime en una carpeta **con permiso de escritura** (la aplicacion
+guarda los datos ahi): no en `C:\Program Files`, que es de solo lectura.
+
+Para armarlo en local, con los dos caminos de build:
+
+```bash
+# Con CMake (el camino principal)
+cmake -S . -B build -G Ninja && cmake --build build
+cpack --config build/CPackConfig.cmake   # deja el .zip en la raiz del repo
+
+# Con el Makefile de fallback (sin CMake)
+make dist                                # deja el .zip en dist/
+```
+
+La version sale del archivo [`VERSION`](VERSION), que es la fuente unica: los
+dos caminos de build leen el mismo.
+
 ## La aplicacion
 
 Nueve opciones: Pacientes, Medicos, Turnos, Reportes, Calendario, Configuracion, Acerca de, Tema y Salir.
@@ -114,7 +141,7 @@ definido la aplicacion arranca sin color, pero el usuario puede elegir el tema.
 7. **La interfaz no pide ids**: donde antes habia un id de base de datos, hay un buscador (se escribe un nombre, un DNI, un legajo o una especialidad y se elige de la lista). Un id es una clave primaria de un archivo: nadie lo tiene en la cabeza.
 8. **El formato de archivo es versionado y el loader entiende la version anterior**: el paciente tiene un campo opcional (`observaciones`) y el formato paso a la v3, pero un archivo v2 **se sigue leyendo** (el campo nuevo queda vacio) y uno v1 se rechaza con un error que dice que version espera. Agregar un campo no invalida los datos de los demas.
 
-Las 55 decisiones, con su alternativa descartada, estan en [docs/decisiones.md](docs/decisiones.md).
+Las 56 decisiones, con su alternativa descartada, estan en [docs/decisiones.md](docs/decisiones.md).
 
 ## Los datos
 

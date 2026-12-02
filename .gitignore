@@ -1,6 +1,11 @@
 # --- Binarios y artefactos de build ---
 bin/
 build/
+dist/
+# El .zip que arma CPack cae en la raiz del repo.
+TurnosMedicos-*.zip
+# Y CPack deja su arbol de staging en `_CPack_Packages/`.
+_CPack_Packages/
 cmake-build-*/
 *.exe
 *.a

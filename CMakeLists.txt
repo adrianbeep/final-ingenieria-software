@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
-project(TurnosMedicos LANGUAGES CXX)
+
+# La version sale del archivo VERSION, que es la fuente UNICA de la verdad:
+# el CMakeLists.txt y el Makefile de fallback leen el MISMO archivo, asi que
+# el numero del paquete no puede quedar desactualizado en uno de los dos.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" APP_VERSION)
+string(STRIP "${APP_VERSION}" APP_VERSION)
+
+project(TurnosMedicos VERSION ${APP_VERSION} LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
 # Estandar: C++17 estricto. EXTENSIONS OFF a proposito (-std=c++17, no gnu++17).
@@ -221,3 +228,59 @@ add_executable(tests ${TEST_SRCS})
 target_include_directories(tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(tests PRIVATE core ui medicos pacientes turnos structures persistencia repositorios repositorios_concretos servicios warnings)
 add_test(NAME tests COMMAND tests)
+
+# ---------------------------------------------------------------------------
+# INSTALACION: el ejecutable y la data/ JUNTOS, en un arbol portable.
+#
+# El ejecutable va en la RAIZ del arbol instalado y la `data/` en una carpeta
+# `data/` AL LADO de el. No es arbitrario: la decision 55 dice que la carpeta
+# de datos se busca primero en la carpeta del ejecutable, asi que esta es la
+# disposicion que la aplicacion encuentra sola.
+#
+# OJO: la `data/` que se instala es la de trabajo (los tres `.dat` y la
+# semilla en `data/ejemplo/`). La aplicacion ESCRIBE en los `.dat` de trabajo,
+# asi que el arbol instalado tiene que estar en una carpeta con permiso de
+# escritura: por eso el paquete es PORTABLE (el usuario lo descomprime donde
+# quiere) y no un instalador del sistema.
+#
+# El arbol instalado es:
+#
+#   TurnosMedicos/
+#     TurnosMedicos(.exe)   <- el ejecutable
+#     data/                  <- los datos y la semilla
+#     README.md
+# ---------------------------------------------------------------------------
+install(TARGETS TurnosMedicos RUNTIME DESTINATION .)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/" DESTINATION data)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/README.md" DESTINATION .)
+
+# ---------------------------------------------------------------------------
+# CPACK: el generador que arma el .zip que se descarga.
+#
+# ZIP y no DEB/NSIS/WiX a proposito:
+#
+#   - ZIP funciona IGUAL en Windows y en Linux, desde la misma maquina: el
+#     mismo `cpack` genera los dos paquetes. Los otros generadores son
+#     especificos de una plataforma.
+#   - Es PORTABLE: el .zip se descomprime donde el usuario quiera y la
+#     aplicacion encuentra sus datos (decision 55). Un instalador del sistema
+#     (MSI, .deb) pondria el ejecutable en una carpeta del sistema, que en
+#     Windows es de SOLO LECTURA, y la aplicacion no podria guardar los datos.
+#
+# El nombre del paquete lleva la version: `TurnosMedicos-1.0.0-<SO>.zip`.
+# ---------------------------------------------------------------------------
+set(CPACK_PACKAGE_NAME "TurnosMedicos")
+set(CPACK_PACKAGE_VENDOR "TurnosMedicos")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
+set(CPACK_PACKAGE_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
+set(CPACK_PACKAGE_VERSION_PATCH "${PROJECT_VERSION_PATCH}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Sistema de turnos medicos")
+set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
+set(CPACK_GENERATOR "ZIP")
+# La carpeta que queda DENTRO del zip se llama como el paquete: al
+# descomprimir, el usuario ve `TurnosMedicos/` y no una carpeta generica.
+set(CPACK_PACKAGE_DIRECTORY_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}")
+set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY TRUE)
+set(CPACK_VERBATIM_VARIABLES TRUE)
+include(CPack)
