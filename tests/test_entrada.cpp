@@ -7,9 +7,8 @@
 #include <string>
 
 // ---------------------------------------------------------------------------
-// Tests del CONTRATO DE ENTRADA: reintentar hasta `MAX_INTENTOS` y, si el
-// usuario no llega a un valor valido, lanzar `DatoInvalidoException` con
-// `campo() == "entrada"`.
+// Tests del CONTRATO DE ENTRADA: el texto se acumula, se valida al presionar
+// Enter, y un dato invalido NO termina la aplicacion.
 //
 // QUE CAMBIO Y POR QUE
 //
@@ -18,10 +17,18 @@
 // no hay ninguna llamada que espere la linea: el texto se acumula en un
 // `ui::Campo` y se valida al presionar Enter.
 //
+// El contrato de la Fase 1 (reintentar hasta `MAX_INTENTOS` y despues
+// lanzar `DatoInvalidoException`) se CAMBIO: un error de entrada es un error
+// de INTERFAZ, no un fallo del sistema.
+//
+// Antes, al tercer intento invalido, el campo lanzaba y como ninguna pantalla
+// la atrapaba en ese camino (la validacion de los campos pasa fuera de todo
+// try/catch), la excepcion llegaba al `catch` global de `main` y MATABA el
+// programa. Apretar Enter 3 veces en un campo vacio cerraba la aplicacion.
+//
 // Los tests de abajo manejan el campo con EVENTOS INYECTADOS (teclas y
-// Enter) y prueban EXACTAMENTE lo mismo que probaba la Fase 1: que un dato
-// invalido no termina el programa, que se reintenta, y que al agotar los
-// intentos se propaga la excepcion del dominio.
+// Enter) y prueban que un dato invalido NO termina el programa, que se
+// reintenta, y que el error queda a la vista.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -122,41 +129,41 @@ TEST_CASE("el campo reintenta si el valor esta fuera de rango", entrada_fuera_de
     CHECK(ui::Consola::validarEntero(campo.valor(), 0, 120) == 50);
 }
 
-TEST_CASE("el campo lanza DatoInvalidoException si nunca hay un valor valido",
-           entrada_sin_valor_valido) {
+TEST_CASE("el campo NO lanza si nunca hay un valor valido", entrada_sin_valor_valido) {
     ui::Campo campo = campoEntero(0, 120);
 
-    bool lanzoDatoInvalido = false;
-    try {
-        for (int intento = 0; intento < ui::Consola::MAX_INTENTOS; ++intento) {
+    // Un error de entrada es un error de INTERFAZ: se muestra bajo el campo y
+    // el usuario corrige. El campo NO lanza, por muchos intentos que se hagan.
+    //
+    // Antes, al tercer intento, el campo lanzaba `DatoInvalidoException` y
+    // como ninguna pantalla la atrapaba en ese camino, la excepcion llegaba
+    // al `catch` global de `main` y MATABA el programa.
+    const ErrorCapturado error = capturarError([&campo]() {
+        for (int intento = 0; intento < 10; ++intento) {
             escribir(campo, "abc");
             campo.aplicarEvento(eventoEnter());
         }
-    } catch (const DatoInvalidoException& e) {
-        lanzoDatoInvalido = true;
-        CHECK(e.campo() == "entrada");
-        CHECK(std::string(e.what()).size() > 0);
-    } catch (...) {
-    }
+    });
 
-    CHECK(lanzoDatoInvalido);
+    CHECK(error.lanzo == false);
+    CHECK(campo.intentos() == 10);
+    CHECK(campo.confirmado() == false);
+    CHECK(campo.error().empty() == false);
 }
 
-TEST_CASE("el campo lanza DatoInvalidoException si el valor nunca entra en rango",
+TEST_CASE("el campo NO lanza si el valor nunca entra en rango",
            entrada_valor_fuera_de_rango) {
     ui::Campo campo = campoEntero(0, 120);
 
-    bool lanzoDatoInvalido = false;
-    try {
-        for (int intento = 0; intento < ui::Consola::MAX_INTENTOS; ++intento) {
+    const ErrorCapturado error = capturarError([&campo]() {
+        for (int intento = 0; intento < 10; ++intento) {
             escribir(campo, "999");
             campo.aplicarEvento(eventoEnter());
         }
-    } catch (const DatoInvalidoException& e) {
-        lanzoDatoInvalido = true;
-        CHECK(e.campo() == "entrada");
-    } catch (...) {
-    }
+    });
 
-    CHECK(lanzoDatoInvalido);
+    CHECK(error.lanzo == false);
+    CHECK(campo.intentos() == 10);
+    CHECK(campo.confirmado() == false);
+    CHECK(campo.error().empty() == false);
 }

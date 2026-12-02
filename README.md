@@ -145,7 +145,7 @@ definido la aplicacion arranca sin color, pero el usuario puede elegir el tema.
 7. **La interfaz no pide ids**: donde antes habia un id de base de datos, hay un buscador (se escribe un nombre, un DNI, un legajo o una especialidad y se elige de la lista). Un id es una clave primaria de un archivo: nadie lo tiene en la cabeza.
 8. **El formato de archivo es versionado y el loader entiende la version anterior**: el paciente tiene un campo opcional (`observaciones`) y el formato paso a la v3, pero un archivo v2 **se sigue leyendo** (el campo nuevo queda vacio) y uno v1 se rechaza con un error que dice que version espera. Agregar un campo no invalida los datos de los demas.
 
-Las 56 decisiones, con su alternativa descartada, estan en [docs/decisiones.md](docs/decisiones.md).
+Las 57 decisiones, con su alternativa descartada, estan en [docs/decisiones.md](docs/decisiones.md).
 
 ## Los datos
 

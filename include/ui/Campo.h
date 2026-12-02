@@ -17,14 +17,27 @@
 // escribe, la pantalla redibuja, y el texto se acumula en este widget. El
 // dato se VALIDA cuando el usuario aprieta Enter.
 //
-// EL CONTRATO DE LA FASE 1 SOBREVIVE ENTERO (decision D34 y D35)
+// EL CONTRATO DE LA FASE 1 NO SE CUMPLE ENTERO, Y ES A PROPOSITO
 //
-// La Fase 1 prometo tres reintentos y despues una `DatoInvalidoException`
-// con `campo() == "entrada"`. Ese contrato se conserva: el campo cuenta los
-// intentos invalidos y, al agotar `Consola::MAX_INTENTOS`, lanza la misma
-// excepcion. Lo que cambia es DONDE se ve el error: antes terminaba en el
-// `catch` global (que mataba el programa) y ahora se muestra en la pantalla
-// y el usuario reintenta.
+// La Fase 1 prometo tres reintentos y despues una `DatoInvalidoException` con
+// `campo() == "entrada"`. Ese contrato se cambio: el campo ya NO lanza por
+// intentos agotados.
+//
+// POR QUE
+//
+// Un error de entrada es un error de INTERFAZ, no un fallo del sistema: se
+// muestra DEBAJO del campo y el usuario corrige. Terminar el programa por un
+// nombre vacio es una desproporcion: el usuario perdia todo lo que habia
+// escrito, en una pantalla que todavia estaba mostrando el error.
+//
+// Antes, el tercer Enter invalido lanzaba `DatoInvalidoException`, y como
+// NINGUNA pantalla la atrapaba en ese camino (la validacion de los campos
+// pasa fuera de todo try/catch), la excepcion llegaba al `catch` global de
+// `main` y MATABA el programa.
+//
+// El campo cuenta los intentos igual (sirve para el diagnostico y para los
+// tests), pero ya no son un limite: no hay ningun numero de intentos que
+// termine la aplicacion.
 //
 // EL TEXTO NO SE BORRA AL FALLAR
 //
@@ -72,6 +85,10 @@ public:
     const std::string& error() const;
 
     // Cuantos intentos invalidos lleva.
+    //
+    // Es un CONTADOR, no un limite: no hay ningun valor que termine la
+    // aplicacion (ver la nota de arriba). Sirve para el diagnostico y para
+    // que los tests puedan verificar que el campo cuenta.
     int intentos() const;
 
     // Si el ultimo Enter resulto valido.

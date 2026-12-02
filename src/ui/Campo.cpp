@@ -188,14 +188,21 @@ void Campo::validar() {
     _error = mensaje;
     _confirmado = false;
 
-    // SE AGOTARON LOS INTENTOS
+    // NO SE LANZA NADA
     //
-    // Es el final de la linea: la excepcion es del dominio y la pantalla la
-    // atrapa para volver al menu (en la Fase 1 el `catch` global mataba el
-    // programa).
-    if (_intentos >= Consola::MAX_INTENTOS) {
-        throw DatoInvalidoException("entrada", _texto, mensaje);
-    }
+    // El error de un campo invalido es un error de INTERFAZ: se muestra
+    // DEBAJO del campo y el usuario corrige. Antes, al tercer intento, el
+    // campo lanzaba `DatoInvalidoException` y como ninguna pantalla la
+    // atrapaba en ese camino (la validacion de los campos pasa fuera de
+    // todo try/catch), la excepcion llegaba al `catch` global de `main` y
+    // MATABA el programa.
+    //
+    // Terminar la aplicacion por un nombre vacio es una desproporcion: el
+    // usuario perdia todo lo que habia escrito, en una pantalla que
+    // todavia estaba mostrando el error.
+    //
+    // El contador de intentos sigue subiendo (es diagnostico), pero ya no
+    // es un limite: no hay ningun numero de Enter que termine el programa.
 }
 
 } // namespace ui

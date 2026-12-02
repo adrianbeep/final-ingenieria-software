@@ -1149,48 +1149,73 @@ void CrudPersonas<T>::confirmarFormulario() {
     //
     // El `Campo` valida al recibir Enter: guarda el error (que se muestra
     // DEBAJO del campo, sin borrar lo que el usuario escribio) y cuenta el
-    // intento. Si el error se repite tres veces, el campo lanza
-    // `DatoInvalidoException` y la excepcion sube hasta el `catch` global.
+    // intento. El campo NO lanza por intentos agotados: un error de entrada
+    // es un error de INTERFAZ, no un fallo del sistema.
     //
     // Se validan TODOS y no solo el que tiene el foco: un formulario con un
     // campo invalido no se puede confirmar.
-    for (std::size_t i = 0; i < _campos.size(); ++i) {
-        _campos[i]->aplicarEvento(eventoEnter());
-        if (!_campos[i]->error().empty()) {
-            // El foco va al campo que fallo: el usuario ve donde esta el
-            // problema sin tener que buscarlo.
-            _indiceCampo = i;
+    //
+    // LA EXCEPCION SE ATRAPA ACA, EN LA PANTALLA
+    //
+    // Este `try/catch` es la RED DE CONTENCION: si algun campo tira (por
+    // ejemplo, un `Campo::valor()` sobre un campo que no fue confirmado), la
+    // excepcion se muestra en la pantalla y el formulario sigue abierto, con
+    // lo que el usuario escribio.
+    //
+    // Antes no habia ningun `try/catch` en este camino: la excepcion pasaba
+    // por `CrudPersonas::manejar` -> `Aplicacion::manejarEvento` ->
+    // `Motor::OnEvent` -> FTXUI (que no atrapa nada) -> el `catch` global de
+    // `main`, que MATABA el programa. Apretar Enter 3 veces en un campo
+    // vacio cerraba la aplicacion.
+    try {
+        for (std::size_t i = 0; i < _campos.size(); ++i) {
+            _campos[i]->aplicarEvento(eventoEnter());
+            if (!_campos[i]->error().empty()) {
+                // El foco va al campo que fallo: el usuario ve donde esta el
+                // problema sin tener que buscarlo.
+                _indiceCampo = i;
+                return;
+            }
+        }
+
+        // ARMAR LOS VALORES
+        //
+        // El vector que recibe `construir` es [id, campo1, campo2, ...]: el id
+        // va adelante porque lo PROPONE el repositorio (o es el id de la entidad
+        // que se esta modificando) y nunca lo escribe el usuario.
+        const int id =
+            _modoFormulario == ModoFormulario::Registro ? _repositorio.proximoId() : _id;
+
+        std::vector<std::string> valores;
+        valores.reserve(_campos.size() + 2);
+        valores.push_back(std::to_string(id));
+        for (const std::unique_ptr<Campo>& campo : _campos) {
+            valores.push_back(campo->valor());
+        }
+
+        // CON SELECTOR: PRIMERO SE ELIGE, DESPUES SE GUARDA
+        //
+        // Un dato que se ELIGE no se escribe: el formulario deja los valores
+        // ESPERANDO y abre el selector. El Enter del selector es el que arma la
+        // entidad y la guarda.
+        if (_config.selector) {
+            _valoresPendientes = std::move(valores);
+            abrirSelector();
             return;
         }
+
+        guardar(std::move(valores));
+    } catch (const DatoInvalidoException& error) {
+        // Un dato que no pasa la validacion: el error se muestra y el
+        // formulario sigue abierto. No se pierde lo que el usuario escribio.
+        avisar(error.motivo());
+        irA(Vista::Formulario);
+    } catch (const ExcepcionSistema& error) {
+        // Un fallo del dominio al guardar: tambien se muestra, y tambien se
+        // vuelve al formulario para corregir.
+        avisar(error.what());
+        irA(Vista::Formulario);
     }
-
-    // ARMAR LOS VALORES
-    //
-    // El vector que recibe `construir` es [id, campo1, campo2, ...]: el id
-    // va adelante porque lo PROPONE el repositorio (o es el id de la entidad
-    // que se esta modificando) y nunca lo escribe el usuario.
-    const int id =
-        _modoFormulario == ModoFormulario::Registro ? _repositorio.proximoId() : _id;
-
-    std::vector<std::string> valores;
-    valores.reserve(_campos.size() + 2);
-    valores.push_back(std::to_string(id));
-    for (const std::unique_ptr<Campo>& campo : _campos) {
-        valores.push_back(campo->valor());
-    }
-
-    // CON SELECTOR: PRIMERO SE ELIGE, DESPUES SE GUARDA
-    //
-    // Un dato que se ELIGE no se escribe: el formulario deja los valores
-    // ESPERANDO y abre el selector. El Enter del selector es el que arma la
-    // entidad y la guarda.
-    if (_config.selector) {
-        _valoresPendientes = std::move(valores);
-        abrirSelector();
-        return;
-    }
-
-    guardar(std::move(valores));
 }
 
 template <class T>

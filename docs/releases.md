@@ -57,7 +57,7 @@ archivo. Para una version nueva, se edita ese archivo:
 1.1.0
 ```
 
-Y el `README.md`, que dice "Las 56 decisiones" y otros numeros, se actualiza
+Y el `README.md`, que dice "Las 57 decisiones" y otros numeros, se actualiza
 si el cambio lo toca.
 
 ### 2. El PR
