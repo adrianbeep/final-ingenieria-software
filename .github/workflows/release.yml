@@ -114,6 +114,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # `gh release create` necesita el repositorio: busca el remote y la
+      # etiqueta en el `.git`. Sin este checkout, el comando falla con "not a
+      # git repository".
+      - uses: actions/checkout@v4
+
       - name: Bajar los paquetes
         uses: actions/download-artifact@v4
         with:
