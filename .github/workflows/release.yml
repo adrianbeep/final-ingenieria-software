@@ -34,6 +34,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # El TAG tiene que decir la MISMA version que el archivo VERSION.
+      #
+      # Sin esta verificacion, un tag `v1.0.1` sobre un VERSION que dice
+      # `1.0.0` publicaria una release v1.0.1 CON un paquete adentro que se
+      # llama 1.0.0: dos numeros distintos para la misma cosa, y el que
+      # descarga no sabe cual es el bueno.
+      #
+      # Es el mismo criterio que el de las decisiones del repo: el numero que
+      # dice un documento tiene que coincidir con la realidad, y si no
+      # coincide, que lo diga y pare.
+      - name: El tag coincide con el archivo VERSION
+        shell: bash
+        run: |
+          VERSION_DEL_TAG="${GITHUB_REF_NAME#v}"
+          VERSION_DEL_ARCHIVO="$(tr -d '\r\n' < VERSION)"
+          if [ "$VERSION_DEL_TAG" != "$VERSION_DEL_ARCHIVO" ]; then
+            echo "::error::El tag $GITHUB_REF_NAME dice version $VERSION_DEL_TAG, pero el archivo VERSION dice $VERSION_DEL_ARCHIVO."
+            exit 1
+          fi
+          echo "Version: $VERSION_DEL_TAG"
+
       # La imagen del runner de Linux YA trae cmake, ninja y g++: instalarlos
       # con apt es una red de seguridad, no un requisito (mismo criterio que
       # ci.yml: un gate que depende de la red para algo que ya esta instalado
