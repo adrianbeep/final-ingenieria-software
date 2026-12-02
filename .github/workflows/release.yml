@@ -34,15 +34,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # La imagen del runner YA trae cmake, ninja y g++: instalarlos con apt
-      # es una red de seguridad, no un requisito (mismo criterio que ci.yml: un
-      # gate que depende de la red para algo que ya esta instalado es un gate
-      # que falla solo).
+      # La imagen del runner de Linux YA trae cmake, ninja y g++: instalarlos
+      # con apt es una red de seguridad, no un requisito (mismo criterio que
+      # ci.yml: un gate que depende de la red para algo que ya esta instalado
+      # es un gate que falla solo).
+      #
+      # En Windows el shell por defecto es PowerShell, donde la sintaxis de
+      # bash NO existe: el step va con `shell: bash` (que el runner de Windows
+      # tiene) y la comprobacion es la misma.
+      #
+      # Y el `apt-get` SOLO es de Linux: en Windows las tres herramientas ya
+      # estan en el runner, asi que la rama del `if` no se ejecuta. La
+      # condicion mira el runner, no el shell.
       - name: Instalar toolchain
+        shell: bash
         run: |
           if ! command -v cmake >/dev/null 2>&1 || \
              ! command -v ninja >/dev/null 2>&1 || \
              ! command -v g++   >/dev/null 2>&1; then
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              echo "::error::Falta cmake, ninja o g++ en el runner de Windows."
+              exit 1
+            fi
             sudo apt-get update
             sudo apt-get install -y cmake ninja-build g++
           fi
