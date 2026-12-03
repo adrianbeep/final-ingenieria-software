@@ -287,7 +287,7 @@ Campo::Validador validadorDeAnio() {
     return [](const std::string& texto) -> std::string {
         const int anio = numeroDeTexto(texto);
         if (anio < Fecha::ANIO_MINIMO || anio > Fecha::ANIO_MAXIMO) {
-            return "el anio tiene que ser un numero entre " + std::to_string(Fecha::ANIO_MINIMO)
+            return "el año tiene que ser un número entre " + std::to_string(Fecha::ANIO_MINIMO)
                 + " y " + std::to_string(Fecha::ANIO_MAXIMO);
         }
         return "";
@@ -575,7 +575,7 @@ void PantallaCalendario::iniciarVerMes() {
     // EL ANIO Y EL MES SON DOS PASOS
     //
     // El anio se escribe primero (es el dato mas grande) y el mes despues.
-    _campoAnio = std::make_unique<Campo>("Anio", "", validadorDeAnio());
+    _campoAnio = std::make_unique<Campo>("Año", "", validadorDeAnio());
     irA(Vista::Anio);
 }
 

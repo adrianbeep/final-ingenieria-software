@@ -75,7 +75,7 @@ void Medico::validarFechaNacimiento(const Fecha& v, const Fecha& referencia) con
     if (v.aniosCumplidos(referencia) < EDAD_MINIMA) {
         throw DatoInvalidoException("fechaNacimiento", v.aTexto(),
                                     "el medico debe tener al menos "
-                                        + std::to_string(EDAD_MINIMA) + " anos");
+                                        + std::to_string(EDAD_MINIMA) + " años");
     }
 }
 
