@@ -55,11 +55,24 @@ struct Fecha {
     // campo "fechaNacimiento" si el formato o la fecha no son validos.
     static Fecha desdeTextoNacimiento(const std::string& texto);
 
+    // Parsea un texto "DD/MM/AAAA" (formato argentino, para la UI). Recorta
+    // espacios y valida que la fecha exista en el calendario dentro del rango
+    // del dominio. Lanza `DatoInvalidoException` con el campo "fecha".
+    static Fecha desdeTextoArgentino(const std::string& texto);
+
+    // Parsea un texto "DD/MM/AAAA" como fecha de nacimiento (admite anios
+    // desde `ANIO_NACIMIENTO_MINIMO`). Lanza `DatoInvalidoException` con el
+    // campo "fechaNacimiento" si el formato o la fecha no son validos.
+    static Fecha desdeTextoNacimientoArgentino(const std::string& texto);
+
     // Anios cumplidos a la fecha de referencia indicada.
     int aniosCumplidos(const Fecha& referencia) const;
 
     // Texto con formato "AAAA-MM-DD", con ceros a la izquierda.
     std::string aTexto() const;
+
+    // Texto con formato "DD/MM/AAAA", con ceros a la izquierda (para la UI).
+    std::string aTextoArgentino() const;
 
     // Indica si el anio es bisiesto: divisible por 4 y (no por 100 o por 400).
     static bool esBisiesto(int anio);

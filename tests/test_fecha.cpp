@@ -339,3 +339,73 @@ TEST_CASE("aniosCumplidos calcula la edad antes, en y despues del cumpleanos",
     // Y en un anio bisiesto, el 29 de febrero cumple exacto.
     CHECK(bisiesto.aniosCumplidos(Fecha(2024, 2, 29)) == 24);
 }
+
+TEST_CASE("aTextoArgentino arma la fecha en formato DD/MM/AAAA con ceros a la izquierda",
+          fecha_a_texto_argentino) {
+    CHECK(Fecha(2026, 3, 15).aTextoArgentino() == "15/03/2026");
+    CHECK(Fecha(2026, 12, 5).aTextoArgentino() == "05/12/2026");
+    CHECK(Fecha(2026, 1, 1).aTextoArgentino() == "01/01/2026");
+    CHECK(Fecha(1985, 5, 14).aTextoArgentino() == "14/05/1985");
+}
+
+TEST_CASE("desdeTextoArgentino parsea fechas validas en DD/MM/AAAA y rechaza invalidas",
+          fecha_desde_texto_argentino) {
+    const Fecha fecha = Fecha::desdeTextoArgentino("15/03/2026");
+    CHECK(fecha.anio == 2026);
+    CHECK(fecha.mes == 3);
+    CHECK(fecha.dia == 15);
+    CHECK(fecha.aTextoArgentino() == "15/03/2026");
+
+    const Fecha conEspacios = Fecha::desdeTextoArgentino("  29/02/2024  ");
+    CHECK(conEspacios == Fecha(2024, 2, 29));
+
+    const std::string invalidas[] = {
+        "2026-03-15",  // formato ISO rechazado
+        "31/04/2026",  // 31 de abril no existe
+        "29/02/2025",  // 2025 no es bisiesto
+        "31/12/1999",  // anio menor al minimo del dominio
+        "5/3/2026",    // sin ceros a la izquierda
+        "basura",
+        ""
+    };
+    for (const std::string& texto : invalidas) {
+        const ErrorCapturado error = capturarError(
+            [&] { (void)Fecha::desdeTextoArgentino(texto); });
+        CHECK(error.lanzo);
+        CHECK(!error.lanzoOtraExcepcion);
+        CHECK(error.campo == "fecha");
+        CHECK(error.valor == texto);
+    }
+}
+
+TEST_CASE("desdeTextoNacimientoArgentino parsea fechas de nacimiento en DD/MM/AAAA",
+          fecha_desde_texto_nacimiento_argentino) {
+    const Fecha fecha = Fecha::desdeTextoNacimientoArgentino("14/05/1985");
+    CHECK(fecha.anio == 1985);
+    CHECK(fecha.mes == 5);
+    CHECK(fecha.dia == 14);
+    CHECK(fecha.aTextoArgentino() == "14/05/1985");
+
+    const Fecha limite = Fecha::desdeTextoNacimientoArgentino("  01/01/1900  ");
+    CHECK(limite == Fecha(1900, 1, 1));
+
+    const Fecha bisiesto = Fecha::desdeTextoNacimientoArgentino("29/02/1996");
+    CHECK(bisiesto == Fecha(1996, 2, 29));
+
+    const std::string invalidas[] = {
+        "1985-05-14",  // formato ISO rechazado
+        "31/12/1899",  // anterior a 1900
+        "29/02/1900",  // 1900 no es bisiesto
+        "31/04/1985",  // 31 de abril no existe
+        "basura",
+        ""
+    };
+    for (const std::string& texto : invalidas) {
+        const ErrorCapturado error = capturarError(
+            [&] { (void)Fecha::desdeTextoNacimientoArgentino(texto); });
+        CHECK(error.lanzo);
+        CHECK(!error.lanzoOtraExcepcion);
+        CHECK(error.campo == "fechaNacimiento");
+        CHECK(error.valor == texto);
+    }
+}

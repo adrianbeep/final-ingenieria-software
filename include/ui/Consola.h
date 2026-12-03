@@ -61,7 +61,7 @@ public:
     // Lanza `DatoInvalidoException` con `campo() == "entrada"`.
     static int validarEntero(const std::string& texto, int min, int max);
 
-    // Valida un texto "AAAA-MM-DD".
+    // Valida un texto "DD/MM/AAAA".
     //
     // Lanza `DatoInvalidoException` con `campo() == "fecha"`.
     static Fecha validarFecha(const std::string& texto);

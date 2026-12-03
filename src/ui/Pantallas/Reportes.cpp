@@ -133,7 +133,7 @@ std::vector<std::string> filaPorFecha(const Turno& turno, RepositorioPacientes& 
 
 std::vector<std::string> filaPorPaciente(const Turno& turno, RepositorioMedicos& medicos) {
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             nombreDelMedico(turno.getIdMedico(), medicos),
             estadoATexto(turno.getEstado())};
@@ -141,7 +141,7 @@ std::vector<std::string> filaPorPaciente(const Turno& turno, RepositorioMedicos&
 
 std::vector<std::string> filaPorMedico(const Turno& turno, RepositorioPacientes& pacientes) {
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             nombreDelPaciente(turno.getIdPaciente(), pacientes),
             estadoATexto(turno.getEstado())};
@@ -151,7 +151,7 @@ std::vector<std::string> filaPorEspecialidad(const Turno& turno,
                                               RepositorioPacientes& pacientes,
                                               RepositorioMedicos& medicos) {
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             nombreDelPaciente(turno.getIdPaciente(), pacientes),
             nombreDelMedico(turno.getIdMedico(), medicos),
@@ -164,7 +164,7 @@ std::vector<std::string> filaPorEspecialidad(const Turno& turno,
 // LA REGLA ES LA DEL DOMINIO, NO LA DE LA PANTALLA
 //
 // El campo del formulario decide la FORMA del dato (que la fecha se vea como
-// AAAA-MM-DD). El RANGO (que la fecha exista en el calendario) NO lo decide el
+// DD/MM/AAAA). El RANGO (que la fecha exista en el calendario) NO lo decide el
 // campo: lo decide el dominio, y el error sale como MENSAJE (`ERR <mensaje>`),
 // que es el canal de los errores de la aplicacion.
 //
@@ -174,14 +174,14 @@ std::vector<std::string> filaPorEspecialidad(const Turno& turno,
 // `abrirBuscadorDePacientes`): asi que no hay ningun validador de id aca.
 // ---------------------------------------------------------------------------
 
-// La fecha tiene que tener FORMA AAAA-MM-DD.
+// La fecha tiene que tener FORMA DD/MM/AAAA.
 //
 // Que la fecha EXISTA en el calendario no lo decide el campo: lo decide
-// `Fecha::desdeTexto`, que es del dominio.
+// `Fecha::desdeTextoArgentino`, que es del dominio.
 Campo::Validador validadorDeFecha() {
     return [](const std::string& texto) -> std::string {
-        if (!Utils::esFormatoFecha(texto)) {
-            return "se esperaba AAAA-MM-DD";
+        if (!Utils::esFormatoFechaArgentino(Utils::trim(texto))) {
+            return "se esperaba DD/MM/AAAA";
         }
         return "";
     };
@@ -388,10 +388,14 @@ bool PantallaReportes::esTeclaEscape(const Evento& evento) const {
 
 // EL '0' ES "VOLVER" SOLO SI EL CAMPO ESTA VACIO
 //
-// Con algo escrito el '0' es un DATO (un id puede ser 10) y se lo queda el
-// campo. Es la misma regla que usan el motor CRUD y la pantalla de turnos.
+// En campos de fecha (`DD/MM/AAAA`) el '0' es un dato valido al inicio
+// (`05/03/2027`): para volver se usa `Escape`.
 bool PantallaReportes::esTeclaVolverConCampoVacio(const Evento& evento,
                                                    const Campo& campo) const {
+    const std::string& et = campo.etiqueta();
+    if (et.find("fecha") != std::string::npos || et.find("Fecha") != std::string::npos) {
+        return false;
+    }
     return esTeclaVolver(evento) && campo.texto().empty();
 }
 
@@ -788,13 +792,13 @@ void PantallaReportes::confirmarCampo() {
         case Reporte::TurnosPorFecha: {
             // LA FECHA TIENE QUE EXISTIR EN EL CALENDARIO
             //
-            // El campo solo valido la FORMA ("AAAA-MM-DD"): que la fecha
+            // El campo solo valido la FORMA ("DD/MM/AAAA"): que la fecha
             // exista es otra pregunta, y la responde el DOMINIO. Su mensaje
             // sale con el formato de error de la aplicacion (`ERR ...`) y el
             // usuario vuelve a escribir la fecha.
             Fecha fecha;
             try {
-                fecha = Fecha::desdeTexto(_campo->valor());
+                fecha = Fecha::desdeTextoArgentino(_campo->valor());
             } catch (const DatoInvalidoException& error) {
                 avisar(error.what());
                 return;
@@ -822,11 +826,11 @@ void PantallaReportes::confirmarCampo() {
         case Reporte::OcupacionPorSemana: {
             // LA FECHA TIENE QUE EXISTIR EN EL CALENDARIO
             //
-            // El campo solo valido la FORMA ("AAAA-MM-DD"): que la fecha
+            // El campo solo valido la FORMA ("DD/MM/AAAA"): que la fecha
             // exista es otra pregunta, y la responde el DOMINIO.
             Fecha fecha;
             try {
-                fecha = Fecha::desdeTexto(_campo->valor());
+                fecha = Fecha::desdeTextoArgentino(_campo->valor());
             } catch (const DatoInvalidoException& error) {
                 avisar(error.what());
                 return;
@@ -865,7 +869,7 @@ void PantallaReportes::armarOcupacion(const Fecha& fecha) {
         totalTurnos += ocupacion.turnos;
         totalMinutos += ocupacion.minutos;
 
-        _filas.push_back({dia.aTexto(),
+        _filas.push_back({dia.aTextoArgentino(),
                           Fecha::nombreDiaSemana(dia.diaSemana()),
                           std::to_string(ocupacion.turnos),
                           horasOcupadas(ocupacion.minutos),

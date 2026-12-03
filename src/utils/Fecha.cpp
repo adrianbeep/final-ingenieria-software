@@ -16,6 +16,15 @@ std::string dosDigitos(int valor) {
     return std::to_string(valor);
 }
 
+// Texto de cuatro digitos con ceros a la izquierda ("0007", "2026").
+std::string cuatroDigitos(int valor) {
+    std::string texto = std::to_string(valor);
+    while (texto.size() < 4) {
+        texto = "0" + texto;
+    }
+    return texto;
+}
+
 // ---------------------------------------------------------------------------
 // La tabla del ALGORITMO DE SAKAMOTO.
 //
@@ -118,6 +127,44 @@ Fecha Fecha::desdeTextoNacimiento(const std::string& texto) {
     return Fecha(anio, mes, dia);
 }
 
+Fecha Fecha::desdeTextoArgentino(const std::string& texto) {
+    const std::string t = Utils::trim(texto);
+    if (!Utils::esFormatoFechaArgentino(t)) {
+        throw DatoInvalidoException("fecha", texto,
+                                    "se esperaba DD/MM/AAAA con una fecha valida");
+    }
+
+    const int dia = std::stoi(t.substr(0, 2));
+    const int mes = std::stoi(t.substr(3, 2));
+    const int anio = std::stoi(t.substr(6, 4));
+
+    if (!esValida(anio, mes, dia)) {
+        throw DatoInvalidoException("fecha", texto,
+                                    "se esperaba DD/MM/AAAA con una fecha valida");
+    }
+
+    return Fecha(anio, mes, dia);
+}
+
+Fecha Fecha::desdeTextoNacimientoArgentino(const std::string& texto) {
+    const std::string t = Utils::trim(texto);
+    if (!Utils::esFormatoFechaArgentino(t)) {
+        throw DatoInvalidoException("fechaNacimiento", texto,
+                                    "se esperaba DD/MM/AAAA con una fecha de nacimiento valida");
+    }
+
+    const int dia = std::stoi(t.substr(0, 2));
+    const int mes = std::stoi(t.substr(3, 2));
+    const int anio = std::stoi(t.substr(6, 4));
+
+    if (!esFechaDeNacimientoValida(anio, mes, dia)) {
+        throw DatoInvalidoException("fechaNacimiento", texto,
+                                    "se esperaba DD/MM/AAAA con una fecha de nacimiento valida");
+    }
+
+    return Fecha(anio, mes, dia);
+}
+
 int Fecha::aniosCumplidos(const Fecha& referencia) const {
     int anios = referencia.anio - anio;
     if (referencia.mes < mes || (referencia.mes == mes && referencia.dia < dia)) {
@@ -128,6 +175,10 @@ int Fecha::aniosCumplidos(const Fecha& referencia) const {
 
 std::string Fecha::aTexto() const {
     return std::to_string(anio) + "-" + dosDigitos(mes) + "-" + dosDigitos(dia);
+}
+
+std::string Fecha::aTextoArgentino() const {
+    return dosDigitos(dia) + "/" + dosDigitos(mes) + "/" + cuatroDigitos(anio);
 }
 
 bool Fecha::esBisiesto(int anio) {

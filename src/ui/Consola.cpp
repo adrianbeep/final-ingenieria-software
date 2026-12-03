@@ -59,10 +59,11 @@ int Consola::validarEntero(const std::string& texto, int min, int max) {
 }
 
 Fecha Consola::validarFecha(const std::string& texto) {
-    // `Fecha::desdeTexto` ya valida el FORMATO y la EXISTENCIA de la fecha en
-    // el calendario, y ya lanza `DatoInvalidoException` con el campo
-    // "fecha". Delegar evita tener dos verdades sobre que es una fecha.
-    return Fecha::desdeTexto(texto);
+    // `Fecha::desdeTextoArgentino` ya valida el FORMATO (DD/MM/AAAA) y la
+    // EXISTENCIA de la fecha en el calendario, y ya lanza
+    // `DatoInvalidoException` con el campo "fecha". Delegar evita tener dos
+    // verdades sobre que es una fecha.
+    return Fecha::desdeTextoArgentino(texto);
 }
 
 Hora Consola::validarHora(const std::string& texto) {

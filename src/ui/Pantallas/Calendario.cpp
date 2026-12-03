@@ -211,7 +211,7 @@ const std::vector<std::string>& cabecerasDeAgenda() {
 std::vector<std::string> filaDeDetalle(const Turno& turno, RepositorioPacientes& pacientes,
                                         RepositorioMedicos& medicos) {
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             nombreDelPaciente(turno.getIdPaciente(), pacientes),
             nombreDelMedico(turno.getIdMedico(), medicos),
@@ -700,7 +700,8 @@ void PantallaCalendario::confirmarDia() {
     _fechaDelDetalle = Fecha(_anio, _mes, dia);
 
     armarDetalle();
-    avisarExito(std::to_string(_filas.size()) + " turno(s) el " + _fechaDelDetalle.aTexto() + ".");
+    avisarExito(std::to_string(_filas.size()) + " turno(s) el "
+                + _fechaDelDetalle.aTextoArgentino() + ".");
     irA(Vista::Detalle);
 }
 
@@ -751,7 +752,8 @@ void PantallaCalendario::iniciarAgenda() {
     _diaAgenda = _hoy;
 
     armarAgenda();
-    avisarExito(std::to_string(_filas.size()) + " turno(s) el " + _diaAgenda.aTexto() + ".");
+    avisarExito(std::to_string(_filas.size()) + " turno(s) el " + _diaAgenda.aTextoArgentino()
+                + ".");
     irA(Vista::Agenda);
 }
 
@@ -790,7 +792,8 @@ void PantallaCalendario::moverDia(int delta) {
     _diaAgenda = fechaDesdeNumeroDeDia(numero);
     _scroll.reiniciar();
     armarAgenda();
-    avisarExito(std::to_string(_filas.size()) + " turno(s) el " + _diaAgenda.aTexto() + ".");
+    avisarExito(std::to_string(_filas.size()) + " turno(s) el " + _diaAgenda.aTextoArgentino()
+                + ".");
 }
 
 // ---------------------------------------------------------------------------
@@ -1106,7 +1109,7 @@ ftxui::Element PantallaCalendario::renderizar() {
             lineas.push_back(lineaLeyenda());
             break;
         case Vista::Detalle:
-            lineas.push_back(ftxui::text("  Turnos del " + _fechaDelDetalle.aTexto()));
+            lineas.push_back(ftxui::text("  Turnos del " + _fechaDelDetalle.aTextoArgentino()));
             lineas.push_back(lineaDetalle(static_cast<int>(lineas.size())));
             break;
         case Vista::Agenda:
@@ -1114,7 +1117,7 @@ ftxui::Element PantallaCalendario::renderizar() {
             //
             // `Fecha::diaSemana()` es aritmetica sobre el calendario: es
             // determinista (no sale del reloj del sistema).
-            lineas.push_back(ftxui::text("  Agenda del " + _diaAgenda.aTexto() + " ("
+            lineas.push_back(ftxui::text("  Agenda del " + _diaAgenda.aTextoArgentino() + " ("
                                          + Fecha::nombreDiaSemana(_diaAgenda.diaSemana()) + ")"));
             lineas.push_back(lineaAgenda(static_cast<int>(lineas.size())));
             break;
@@ -1259,12 +1262,12 @@ std::string PantallaCalendario::textoDeLaVista() const {
             return salida;
         }
         case Vista::Detalle: {
-            salida += "  Turnos del " + _fechaDelDetalle.aTexto() + "\n";
+            salida += "  Turnos del " + _fechaDelDetalle.aTextoArgentino() + "\n";
             salida += textoDeLaTabla();
             return salida;
         }
         case Vista::Agenda: {
-            salida += "  Agenda del " + _diaAgenda.aTexto() + " ("
+            salida += "  Agenda del " + _diaAgenda.aTextoArgentino() + " ("
                 + Fecha::nombreDiaSemana(_diaAgenda.diaSemana()) + ")\n";
             salida += textoDeLaTabla();
             return salida;

@@ -420,6 +420,17 @@ bool Utils::esFormatoFecha(const std::string& texto) {
     return sonDigitos(texto, 0, 4) && sonDigitos(texto, 5, 2) && sonDigitos(texto, 8, 2);
 }
 
+bool Utils::esFormatoFechaArgentino(const std::string& texto) {
+    // DD/MM/AAAA: 2 digitos, '/', 2 digitos, '/', 4 digitos.
+    if (texto.size() != 10) {
+        return false;
+    }
+    if (texto[2] != '/' || texto[5] != '/') {
+        return false;
+    }
+    return sonDigitos(texto, 0, 2) && sonDigitos(texto, 3, 2) && sonDigitos(texto, 6, 4);
+}
+
 bool Utils::esFormatoHora(const std::string& texto) {
     // HH:MM: 2 digitos, ':', 2 digitos.
     if (texto.size() != 5) {
