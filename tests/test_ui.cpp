@@ -7401,10 +7401,27 @@ TEST_CASE("el digito de una opcion de menu va con el color de realce",
     ui::Pantallas::MenuPrincipal menu(escenario.aplicacion);
 
     const ftxui::Screen lienzo = pantallaDe(menu.renderizar());
-    const int fila = ui::Pantallas::MenuPrincipal::FILA_INICIAL;
+    // La fila elegida (0) se invierte con color uniforme (sin recuadros de distintos colores).
+    const int filaElegida = ui::Pantallas::MenuPrincipal::FILA_INICIAL;
+    int colElegida = -1;
+    for (int x = 0; x < lienzo.dimx(); ++x) {
+        if (lienzo.PixelAt(x, filaElegida).character == "1") {
+            colElegida = x;
+            break;
+        }
+    }
+    CHECK(colElegida >= 0);
+    if (colElegida >= 0) {
+        CHECK(lienzo.PixelAt(colElegida, filaElegida).inverted == true);
+        CHECK(lienzo.PixelAt(colElegida, filaElegida).foreground_color == ftxui::Color::Default);
+        CHECK(lienzo.PixelAt(colElegida + 3, filaElegida).foreground_color == ftxui::Color::Default);
+    }
+
+    // En una opcion no elegida ("2. Medicos"), el digito va con el color de realce.
+    const int fila = ui::Pantallas::MenuPrincipal::FILA_INICIAL + 1;
     int colDigito = -1;
     for (int x = 0; x < lienzo.dimx(); ++x) {
-        if (lienzo.PixelAt(x, fila).character == "1") {
+        if (lienzo.PixelAt(x, fila).character == "2") {
             colDigito = x;
             break;
         }

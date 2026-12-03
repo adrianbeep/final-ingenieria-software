@@ -175,8 +175,10 @@ inline ftxui::Element lineaDeOpcion(const Theme& tema, const std::string& atajo,
     partes.push_back(ftxui::text("  "));
 
     ftxui::Element digito = ftxui::text(atajo);
-    if (const auto color = tema.colorDe(Rol::Realce)) {
-        digito = digito | ftxui::color(aFtxui(*color));
+    if (!elegida) {
+        if (const auto color = tema.colorDe(Rol::Realce)) {
+            digito = digito | ftxui::color(aFtxui(*color));
+        }
     }
     partes.push_back(digito);
 
