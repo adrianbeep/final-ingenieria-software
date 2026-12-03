@@ -2,6 +2,9 @@
 bin/
 build/
 dist/
+obj/
+*.depend
+*.layout
 # El .zip que arma CPack cae en la raiz del repo.
 TurnosMedicos-*.zip
 # Y CPack deja su arbol de staging en `_CPack_Packages/`.
