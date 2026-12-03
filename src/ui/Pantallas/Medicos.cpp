@@ -69,7 +69,7 @@ std::vector<std::string> filaDeTurno(const Turno& turno,
     }
 
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             std::to_string(turno.getDuracionMin()),
             turno.getConsultorio(),
@@ -153,7 +153,7 @@ CrudPersonas<Medico>::Config configDeMedicos(RepositorioMedicos& repositorio,
          })},
         {"fecha nacimiento", "",
          validadorDelCampo([](Medico& medico, const std::string& texto) {
-             const Fecha fecha = Fecha::desdeTextoNacimiento(texto);
+             const Fecha fecha = Fecha::desdeTextoNacimientoArgentino(texto);
              medico.setFechaNacimiento(fecha, hoyDelSistema());
          })}};
 
@@ -208,7 +208,7 @@ CrudPersonas<Medico>::Config configDeMedicos(RepositorioMedicos& repositorio,
         const Fecha hoy = hoyDelSistema();
         return Medico(std::stoi(valores[0]), valores[1], valores[2], valores[3], valores[4],
                       valores[5], especialidadDesdeCodigo(valores[7]),
-                      Fecha::desdeTextoNacimiento(valores[6]), hoy);
+                      Fecha::desdeTextoNacimientoArgentino(valores[6]), hoy);
     };
 
     config.esActivo = [](const Medico& medico) { return medico.esActivo(); };

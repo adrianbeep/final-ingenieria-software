@@ -654,21 +654,21 @@ TEST_CASE("validarEntero distingue el valor fuera de rango",
 
 TEST_CASE("validarFecha devuelve la fecha y falla con el campo fecha",
            consola_validar_fecha) {
-    const Fecha fecha = ui::Consola::validarFecha("2026-04-01");
+    const Fecha fecha = ui::Consola::validarFecha("01/04/2026");
     CHECK(fecha.anio == 2026);
     CHECK(fecha.mes == 4);
     CHECK(fecha.dia == 1);
 
     // El 31 de febrero no existe en el calendario.
     const ErrorCapturado error = capturarError([]() {
-        (void)ui::Consola::validarFecha("2026-02-31");
+        (void)ui::Consola::validarFecha("31/02/2026");
     });
     CHECK(error.lanzo == true);
     CHECK(error.campo == "fecha");
 
-    // Y el formato tampoco vale.
+    // Y el formato ISO tampoco vale en la interfaz.
     const ErrorCapturado errorFormato = capturarError([]() {
-        (void)ui::Consola::validarFecha("01/04/2026");
+        (void)ui::Consola::validarFecha("2026-04-01");
     });
     CHECK(errorFormato.lanzo == true);
     CHECK(errorFormato.campo == "fecha");
@@ -1164,7 +1164,7 @@ TEST_CASE("registrar un paciente lo deja en el repositorio", crud_registrar) {
     // Saltar observaciones (opcional) y completar fecha nacimiento.
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
-    escribir(motor, "1992-07-15");
+    escribir(motor, "15/07/1992");
 
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
 
@@ -1273,7 +1273,7 @@ TEST_CASE("apretar Enter muchas veces en un campo vacio no cierra la aplicacion"
     escribir(motor, "2020391");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
-    escribir(motor, "1992-07-15");
+    escribir(motor, "15/07/1992");
 
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
 
@@ -1468,8 +1468,8 @@ TEST_CASE("la ficha muestra los datos de la persona y sus turnos", crud_ficha) {
     CHECK(texto.find("Gomez") != std::string::npos);
     CHECK(texto.find("Turnos vigentes") != std::string::npos);
     CHECK(texto.find("Historial completo") != std::string::npos);
-    CHECK(texto.find("2027-03-10") != std::string::npos);
-    CHECK(texto.find("2027-03-11") != std::string::npos);
+    CHECK(texto.find("10/03/2027") != std::string::npos);
+    CHECK(texto.find("11/03/2027") != std::string::npos);
     // LA FICHA DEL PACIENTE NO MARCA NADA
     //
     // No muestra al medico, asi que no tiene con que comparar: la marca de
@@ -2015,7 +2015,7 @@ TEST_CASE("registrar un medico elige la especialidad de una lista",
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(motor, "LEG-1001");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
-    escribir(motor, "1985-03-20");
+    escribir(motor, "20/03/1985");
 
     // SE CONFIRMA EL FORMULARIO: SE ABRE EL SELECTOR.
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
@@ -2634,7 +2634,8 @@ TEST_CASE("agendar un turno lo deja en el repositorio", turnos_agendar) {
     CHECK(pantalla.vistaTextoPlano().find("Buscar paciente") != std::string::npos);
 
     // EL PACIENTE, LA ESPECIALIDAD Y EL MEDICO SE ELIGEN CON EL BUSCADOR
-    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTexto(), "10:00");
+    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTextoArgentino(),
+                                  "10:00");
     CHECK(pantalla.vista() == "Formulario");
 
     // EL FORMULARIO SE CONFIRMA: NO HAY SELECTOR DESPUES.
@@ -2698,7 +2699,7 @@ TEST_CASE("el flujo de agendar es paciente -> especialidad -> medico -> formular
 
     // 4. EL FORMULARIO
     CHECK(pantalla.vista() == "Formulario");
-    escribir(pantalla, fechaDesplazada(30).aTexto());
+    escribir(pantalla, fechaDesplazada(30).aTextoArgentino());
     pantalla.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(pantalla, "10:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Tabulador));
@@ -2867,7 +2868,8 @@ TEST_CASE("agendar a un horario ocupado muestra el error del servicio",
     pantalla.manejar(eventoCaracter('1'));
     // El turno nuevo es del MISMO paciente y del MISMO medico que el #12:
     // es lo que hace que el horario este ocupado.
-    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTexto(), "10:00");
+    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTextoArgentino(),
+                                  "10:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(escenario.contexto.mensaje().texto()
@@ -2889,7 +2891,8 @@ TEST_CASE("agendar con una fecha que ya paso muestra el error del servicio",
     pantalla.manejar(eventoCaracter('1'));
     // La fecha EXISTE (la valida el campo), pero ya paso: esa regla la
     // aplica el servicio.
-    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(-5).aTexto(), "10:00");
+    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(-5).aTextoArgentino(),
+                                  "10:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(escenario.contexto.mensaje().texto()
@@ -2910,7 +2913,8 @@ TEST_CASE("agendar con una hora fuera del horario de atencion muestra el error d
 
     pantalla.manejar(eventoCaracter('1'));
     // Las 07:00 estan FUERA del horario de atencion (08:00 a 22:00).
-    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTexto(), "07:00");
+    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTextoArgentino(),
+                                  "07:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     // EL ERROR ES EL DEL DOMINIO, CON SU FORMATO
@@ -2934,8 +2938,8 @@ TEST_CASE("agendar con una duracion que no es multiplo de 15 muestra el error de
     ui::Pantallas::PantallaTurnos& pantalla = *escenario.puntero;
 
     pantalla.manejar(eventoCaracter('1'));
-    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTexto(), "10:00",
-                                  "7");
+    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTextoArgentino(),
+                                  "10:00", "7");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(escenario.contexto.mensaje().texto()
@@ -2955,7 +2959,8 @@ TEST_CASE("un campo de texto con la forma equivocada muestra el error debajo del
     ui::Pantallas::PantallaTurnos& pantalla = *escenario.puntero;
 
     pantalla.manejar(eventoCaracter('1'));
-    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTexto(), "8:00");
+    agendarConLasPersonasElegidas(pantalla, "Ana", "Beto", fechaDesplazada(30).aTextoArgentino(),
+                                  "8:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     // LA FORMA ESTA MAL: el error va DEBAJO del campo y la vista NO cambia.
@@ -2983,7 +2988,7 @@ TEST_CASE("en el campo de la hora el cero es un dato y no un volver", turnos_cer
     CHECK(pantalla.vista() == "Formulario");
 
     // Se llega al campo de la hora y se escribe "09:00".
-    escribir(pantalla, fechaDesplazada(30).aTexto());
+    escribir(pantalla, fechaDesplazada(30).aTextoArgentino());
     pantalla.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(pantalla, "09:00");
 
@@ -3082,7 +3087,7 @@ TEST_CASE("el turno agendado tiene el paciente y el medico ELEGIDOS",
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));  // elige la especialidad
     elegirPersonaEnElBuscador(pantalla, "Ruiz");
 
-    escribir(pantalla, fechaDesplazada(30).aTexto());
+    escribir(pantalla, fechaDesplazada(30).aTextoArgentino());
     pantalla.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(pantalla, "10:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Tabulador));
@@ -3264,7 +3269,7 @@ TEST_CASE("reprogramar crea el turno nuevo y deja el viejo como Reprogramado",
 
     // LA FECHA Y LA HORA NUEVAS
     CHECK(pantalla.vista() == "Formulario");
-    escribir(pantalla, fechaDesplazada(45).aTexto());
+    escribir(pantalla, fechaDesplazada(45).aTextoArgentino());
     pantalla.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(pantalla, "11:00");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
@@ -3579,24 +3584,24 @@ TEST_CASE("con el texto vacio el buscador de turnos lista los turnos que la acci
     pantalla.manejar(eventoCaracter('2'));
     CHECK(pantalla.vista() == "Busqueda");
     const std::string paraCancelar = pantalla.vistaTextoPlano();
-    CHECK(paraCancelar.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(paraCancelar.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(paraCancelar.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(paraCancelar.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // REPROGRAMAR Y MODIFICAR: la misma regla (son las dos acciones mas).
     pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('3'));
-    CHECK(pantalla.vistaTextoPlano().find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('4'));
-    CHECK(pantalla.vistaTextoPlano().find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // VER DETALLE: TODOS (un cancelado se puede ver: es su historia).
     pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('7'));
     const std::string paraVer = pantalla.vistaTextoPlano();
-    CHECK(paraVer.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(paraVer.find("2027-03-11 · 10:30 · ") != std::string::npos);
+    CHECK(paraVer.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(paraVer.find("11/03/2027 · 10:30 · ") != std::string::npos);
 }
 
 TEST_CASE("el buscador de turnos busca en la fila completa del turno",
@@ -3606,51 +3611,51 @@ TEST_CASE("el buscador de turnos busca en la fila completa del turno",
 
     // POR EL NOMBRE DEL PACIENTE
     std::string texto = buscarEnElBuscadorDeTurnos(pantalla, "Ana");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // POR EL APELLIDO DEL PACIENTE (con tilde)
     texto = buscarEnElBuscadorDeTurnos(pantalla, "García");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // POR EL APELLIDO DEL PACIENTE (SIN tilde: la comparacion las ignora)
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Garcia");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // POR EL NOMBRE DEL MEDICO (con tilde)
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Gómez");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // POR LA ESPECIALIDAD
     //
     // El catalogo escribe "Cardiología" y el buscador no distingue tildes:
     // "Cardiologia" (sin tilde) lo encuentra igual.
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Cardiologia");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // POR EL CONSULTORIO
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Consultorio 3");
-    CHECK(texto.find("2027-03-11 · 10:30 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-10 · 09:00 · ") == std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") != std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") == std::string::npos);
 
     // POR EL ESTADO
     texto = buscarEnElBuscadorDeTurnos(pantalla, "Cancelado");
-    CHECK(texto.find("2027-03-11 · 10:30 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-10 · 09:00 · ") == std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") != std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") == std::string::npos);
 
     // POR LA FECHA
-    texto = buscarEnElBuscadorDeTurnos(pantalla, "2027-03-11");
-    CHECK(texto.find("2027-03-11 · 10:30 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-10 · 09:00 · ") == std::string::npos);
+    texto = buscarEnElBuscadorDeTurnos(pantalla, "11/03/2027");
+    CHECK(texto.find("11/03/2027 · 10:30 · ") != std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") == std::string::npos);
 
     // POR EL ID
     texto = buscarEnElBuscadorDeTurnos(pantalla, "31");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 }
 
 TEST_CASE("el buscador de turnos no distingue mayusculas", turnos_buscador_mayusculas) {
@@ -3659,13 +3664,13 @@ TEST_CASE("el buscador de turnos no distingue mayusculas", turnos_buscador_mayus
 
     // "ana" encuentra a "Ana García".
     const std::string texto = buscarEnElBuscadorDeTurnos(pantalla, "ana");
-    CHECK(texto.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(texto.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(texto.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(texto.find("11/03/2027 · 10:30 · ") == std::string::npos);
 
     // Y "ANA" tambien (las mayusculas no cuentan).
     const std::string mayusculas = buscarEnElBuscadorDeTurnos(pantalla, "ANA");
-    CHECK(mayusculas.find("2027-03-10 · 09:00 · ") != std::string::npos);
-    CHECK(mayusculas.find("2027-03-11 · 10:30 · ") == std::string::npos);
+    CHECK(mayusculas.find("10/03/2027 · 09:00 · ") != std::string::npos);
+    CHECK(mayusculas.find("11/03/2027 · 10:30 · ") == std::string::npos);
 }
 
 TEST_CASE("un texto que no coincide dice que no hay coincidencias",
@@ -3695,7 +3700,7 @@ TEST_CASE("la linea de la coincidencia del buscador de turnos muestra fecha, hor
 
     // FECHA · HORA · PACIENTE · MEDICO · ESTADO (sin id).
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find("2027-03-10 · 09:00 · Ana García · Laura Gómez · Activo")
+    CHECK(texto.find("10/03/2027 · 09:00 · Ana García · Laura Gómez · Activo")
           != std::string::npos);
     CHECK(texto.find("31 · ") == std::string::npos);
 }
@@ -3779,9 +3784,9 @@ TEST_CASE("el raton mueve el resaltado del buscador de turnos y no confirma",
         // EL TITULO, EL CAMPO Y LAS DOS COINCIDENCIAS.
         CHECK(lineas[2].find("Buscar turno") != std::string::npos);
         CHECK(lineas[3].find("Paciente, medico, especialidad") != std::string::npos);
-        CHECK(lineas[4].find("1. 2027-03-10 · 09:00 · ") != std::string::npos);
+        CHECK(lineas[4].find("1. 10/03/2027 · 09:00 · ") != std::string::npos);
         CHECK(lineas[4].find("31 · ") == std::string::npos);
-        CHECK(lineas[5].find("2. 2027-03-11 · 10:30 · ") != std::string::npos);
+        CHECK(lineas[5].find("2. 11/03/2027 · 10:30 · ") != std::string::npos);
         CHECK(lineas[5].find("32 · ") == std::string::npos);
     }
 
@@ -3795,7 +3800,7 @@ TEST_CASE("el raton mueve el resaltado del buscador de turnos y no confirma",
     // EL CLIC NO ELIGE: la confirmacion es el Enter.
     CHECK(pantalla.vista() == "Busqueda");
     // Pero el resaltado se movio a la segunda coincidencia.
-    CHECK(lineaDeLaOpcionElegida(pantalla.vistaTextoPlano()).find("2027-03-11 · 10:30 · ")
+    CHECK(lineaDeLaOpcionElegida(pantalla.vistaTextoPlano()).find("11/03/2027 · 10:30 · ")
           != std::string::npos);
 
     borrarNoColor();
@@ -4082,7 +4087,7 @@ TEST_CASE("ver detalle muestra todos los campos del turno", turnos_detalle) {
     CHECK(texto.find("Ana Gomez") != std::string::npos);
     CHECK(texto.find("Beto Perez") != std::string::npos);
     CHECK(texto.find("Cardiolog") != std::string::npos);
-    CHECK(texto.find(fechaDesplazada(30).aTexto()) != std::string::npos);
+    CHECK(texto.find(fechaDesplazada(30).aTextoArgentino()) != std::string::npos);
     // El dia de la semana esta en la FICHA (la lista se enfoca en seis
     // columnas y el dia se deduce de la fecha).
     CHECK(texto.find(Fecha::nombreDiaSemana(fechaDesplazada(30).diaSemana()))
@@ -4118,7 +4123,7 @@ TEST_CASE("la ficha de un turno reprogramado muestra el reemplazo en las dos dir
     CHECK(delViejo.find("Reemplazante: #32") != std::string::npos);
     CHECK(delViejo.find("Reprogramado") != std::string::npos);
     // Y se ve la fecha nueva del reemplazo.
-    CHECK(delViejo.find(fechaDesplazada(45).aTexto()) != std::string::npos);
+    CHECK(delViejo.find(fechaDesplazada(45).aTextoArgentino()) != std::string::npos);
 
     // LA FICHA DEL NUEVO: el turno al que reemplazo.
     pantalla.manejar(eventoCaracter('0'));
@@ -4128,7 +4133,7 @@ TEST_CASE("la ficha de un turno reprogramado muestra el reemplazo en las dos dir
 
     const std::string delNuevo = pantalla.vistaTextoPlano();
     CHECK(delNuevo.find("Reemplazado: #31") != std::string::npos);
-    CHECK(delNuevo.find(fechaDesplazada(30).aTexto()) != std::string::npos);
+    CHECK(delNuevo.find(fechaDesplazada(30).aTextoArgentino()) != std::string::npos);
 }
 
 // ---------------------------------------------------------------------------
@@ -4364,7 +4369,7 @@ TEST_CASE("el reporte de turnos por fecha muestra la tabla y el total",
 
     pantalla.manejar(eventoCaracter('1'));
     CHECK(pantalla.vista() == "Campo");
-    escribir(pantalla, "2027-03-10");
+    escribir(pantalla, "10/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Resultado");
@@ -4380,7 +4385,7 @@ TEST_CASE("el reporte de turnos por fecha muestra la tabla y el total",
     CHECK(texto.find("Activo") != std::string::npos);
     CHECK(texto.find("Cancelado") != std::string::npos);
     // LA FECHA NO ES UNA COLUMNA: es la dimension por la que se filtra.
-    CHECK(texto.find("2027-03-10") == std::string::npos);
+    CHECK(texto.find("10/03/2027") == std::string::npos);
 }
 
 TEST_CASE("el reporte de turnos por paciente no repite el nombre del paciente",
@@ -4406,7 +4411,7 @@ TEST_CASE("el reporte de turnos por paciente no repite el nombre del paciente",
     CHECK(escenario.contexto.mensaje().texto() == "OK  2 turno(s).");
 
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find("2027-03-10") != std::string::npos);
+    CHECK(texto.find("10/03/2027") != std::string::npos);
     CHECK(texto.find("08:00") != std::string::npos);
     CHECK(texto.find("Beto Perez") != std::string::npos);
     // EL PACIENTE NO ES UNA COLUMNA: es la dimension por la que se filtra.
@@ -4436,7 +4441,7 @@ TEST_CASE("el reporte de turnos por medico no repite el nombre del medico",
     CHECK(escenario.contexto.mensaje().texto() == "OK  2 turno(s).");
 
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find("2027-03-10") != std::string::npos);
+    CHECK(texto.find("10/03/2027") != std::string::npos);
     CHECK(texto.find("Ana Gomez") != std::string::npos);
     // EL MEDICO NO ES UNA COLUMNA: es la dimension por la que se filtra.
     CHECK(texto.find("Beto Perez") == std::string::npos);
@@ -4521,7 +4526,7 @@ TEST_CASE("un reporte sin turnos dice que no hay y como volver", reportes_sin_tu
     ui::Pantallas::PantallaReportes& pantalla = *escenario.puntero;
 
     pantalla.manejar(eventoCaracter('1'));
-    escribir(pantalla, "2027-03-10");
+    escribir(pantalla, "10/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Resultado");
@@ -4537,14 +4542,14 @@ TEST_CASE("una fecha que no existe en el calendario muestra el error del dominio
 
     pantalla.manejar(eventoCaracter('1'));
     // El 31 de febrero no existe: el campo solo valida la FORMA.
-    escribir(pantalla, "2027-02-31");
+    escribir(pantalla, "31/02/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     // LA VISTA NO CAMBIA: el usuario corrige la fecha.
     CHECK(pantalla.vista() == "Campo");
     CHECK(escenario.contexto.mensaje().texto()
-          == "ERR Dato invalido en campo 'fecha': '2027-02-31' (se esperaba AAAA-MM-DD con una "
-             "fecha existente)");
+          == "ERR Dato invalido en campo 'fecha': '31/02/2027' (se esperaba DD/MM/AAAA con una "
+             "fecha valida)");
 }
 
 TEST_CASE("un texto que no coincide dice que no hay coincidencias",
@@ -4604,9 +4609,17 @@ TEST_CASE("el cero de un campo vacio de reportes vuelve al menu", reportes_cero_
     EscenarioReportes escenario("reportes_cero_vuelve");
     ui::Pantallas::PantallaReportes& pantalla = *escenario.puntero;
 
+    // En el campo de fecha (DD/MM/AAAA), '0' es un dato valido (p. ej. 05/03/2027).
     pantalla.manejar(eventoCaracter('1'));
     CHECK(pantalla.vista() == "Campo");
+    pantalla.manejar(eventoCaracter('0'));
+    CHECK(pantalla.vista() == "Campo");
+    pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
+    CHECK(pantalla.vista() == "Menu");
 
+    // En el buscador vacio, '0' vuelve al menu.
+    pantalla.manejar(eventoCaracter('2'));
+    CHECK(pantalla.vista() == "Busqueda");
     pantalla.manejar(eventoCaracter('0'));
     CHECK(pantalla.vista() == "Menu");
 }
@@ -4678,7 +4691,7 @@ TEST_CASE("las tablas de los reportes de turnos entran en 80 columnas",
 
     // POR FECHA (66 columnas con estos datos)
     pantalla.manejar(eventoCaracter('1'));
-    escribir(pantalla, "2027-03-10");
+    escribir(pantalla, "10/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
     CHECK(pantalla.vista() == "Resultado");
     CHECK(anchoNatural(pantalla.renderizar()) <= 80);
@@ -4759,20 +4772,20 @@ TEST_CASE("el reporte de ocupacion muestra los siete dias de la semana y el tota
     pantalla.manejar(eventoCaracter('5'));
     CHECK(pantalla.vista() == "Campo");
     // Se escribe un dia de la semana: el MIERCOLES.
-    escribir(pantalla, "2027-03-10");
+    escribir(pantalla, "10/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Ocupacion");
 
     // LA SEMANA ES DEL LUNES AL DOMINGO
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find(filaDeOcupacion("2027-03-08", 0, "1", "1.0", "7.1%")) != std::string::npos);
-    CHECK(texto.find(filaDeOcupacion("2027-03-09", 1, "0", "0.0", "0.0%")) != std::string::npos);
-    CHECK(texto.find(filaDeOcupacion("2027-03-10", 2, "1", "1.0", "7.1%")) != std::string::npos);
-    CHECK(texto.find(filaDeOcupacion("2027-03-11", 3, "0", "0.0", "0.0%")) != std::string::npos);
-    CHECK(texto.find(filaDeOcupacion("2027-03-12", 4, "0", "0.0", "0.0%")) != std::string::npos);
-    CHECK(texto.find(filaDeOcupacion("2027-03-13", 5, "0", "0.0", "0.0%")) != std::string::npos);
-    CHECK(texto.find(filaDeOcupacion("2027-03-14", 6, "0", "0.0", "0.0%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("08/03/2027", 0, "1", "1.0", "7.1%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("09/03/2027", 1, "0", "0.0", "0.0%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("10/03/2027", 2, "1", "1.0", "7.1%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("11/03/2027", 3, "0", "0.0", "0.0%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("12/03/2027", 4, "0", "0.0", "0.0%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("13/03/2027", 5, "0", "0.0", "0.0%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("14/03/2027", 6, "0", "0.0", "0.0%")) != std::string::npos);
 
     // Y LA FILA DEL TOTAL DE LA SEMANA
     //
@@ -4782,7 +4795,7 @@ TEST_CASE("el reporte de ocupacion muestra los siete dias de la semana y el tota
 
     // EL MENSAJE DICE DE QUE SEMANA ES EL REPORTE
     CHECK(escenario.contexto.mensaje().texto()
-          == "OK  Semana del 2027-03-08: 2 turno(s), 2.0 horas ocupadas (2.0%).");
+          == "OK  Semana del 08/03/2027: 2 turno(s), 2.0 horas ocupadas (2.0%).");
 }
 
 TEST_CASE("la ocupacion cuenta una vez los turnos que se pisan",
@@ -4802,7 +4815,7 @@ TEST_CASE("la ocupacion cuenta una vez los turnos que se pisan",
     ui::Pantallas::PantallaReportes& pantalla = *escenario.puntero;
 
     pantalla.manejar(eventoCaracter('5'));
-    escribir(pantalla, "2027-03-08");
+    escribir(pantalla, "08/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Ocupacion");
@@ -4813,7 +4826,7 @@ TEST_CASE("la ocupacion cuenta una vez los turnos que se pisan",
     // Son 90 minutos ("1.5" horas), no 120 ("2.0"): la agenda se cuenta una
     // vez. Los DOS turnos se cuentan, pero el tiempo reservado se cuenta una
     // sola vez.
-    CHECK(texto.find(filaDeOcupacion("2027-03-08", 0, "2", "1.5", "10.7%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("08/03/2027", 0, "2", "1.5", "10.7%")) != std::string::npos);
 }
 
 TEST_CASE("un turno cancelado no ocupa la agenda", reportes_ocupacion_solo_activos) {
@@ -4831,14 +4844,14 @@ TEST_CASE("un turno cancelado no ocupa la agenda", reportes_ocupacion_solo_activ
     ui::Pantallas::PantallaReportes& pantalla = *escenario.puntero;
 
     pantalla.manejar(eventoCaracter('5'));
-    escribir(pantalla, "2027-03-08");
+    escribir(pantalla, "08/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Ocupacion");
     const std::string texto = pantalla.vistaTextoPlano();
 
     // SOLO EL TURNO ACTIVO OCUPA: una hora, no dos.
-    CHECK(texto.find(filaDeOcupacion("2027-03-08", 0, "1", "1.0", "7.1%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("08/03/2027", 0, "1", "1.0", "7.1%")) != std::string::npos);
 }
 
 TEST_CASE("un turno reprogramado tampoco ocupa la agenda",
@@ -4856,13 +4869,13 @@ TEST_CASE("un turno reprogramado tampoco ocupa la agenda",
     ui::Pantallas::PantallaReportes& pantalla = *escenario.puntero;
 
     pantalla.manejar(eventoCaracter('5'));
-    escribir(pantalla, "2027-03-08");
+    escribir(pantalla, "08/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Ocupacion");
     const std::string texto = pantalla.vistaTextoPlano();
 
-    CHECK(texto.find(filaDeOcupacion("2027-03-08", 0, "1", "1.0", "7.1%")) != std::string::npos);
+    CHECK(texto.find(filaDeOcupacion("08/03/2027", 0, "1", "1.0", "7.1%")) != std::string::npos);
 }
 
 // ---------------------------------------------------------------------------
@@ -5064,7 +5077,7 @@ TEST_CASE("el render de la pantalla de reportes se puede dibujar en FTXUI",
     }
 
     // EL SELECTOR DE LA ESPECIALIDAD
-    pantalla.manejar(eventoCaracter('0'));
+    pantalla.manejar(eventoTecla(ui::TipoTecla::Escape));
     pantalla.manejar(eventoCaracter('4'));
     lineas = renderizarLineas(pantalla.renderizar(), 80, 20);
     CHECK(lineas.size() == 20);
@@ -5086,7 +5099,7 @@ TEST_CASE("el render de la pantalla de reportes se puede dibujar en FTXUI",
     // LA OCUPACION DE LA SEMANA
     pantalla.manejar(eventoCaracter('0'));
     pantalla.manejar(eventoCaracter('5'));
-    escribir(pantalla, "2027-03-08");
+    escribir(pantalla, "08/03/2027");
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
     lineas = renderizarLineas(pantalla.renderizar(), 80, 16);
     CHECK(lineas.size() == 16);
@@ -5625,11 +5638,11 @@ TEST_CASE("el detalle del dia muestra la tabla de los turnos de ese dia",
     pantalla.manejar(eventoTecla(ui::TipoTecla::Enter));
 
     CHECK(pantalla.vista() == "Detalle");
-    CHECK(escenario.contexto.mensaje().texto() == "OK  1 turno(s) el 2027-03-10.");
+    CHECK(escenario.contexto.mensaje().texto() == "OK  1 turno(s) el 10/03/2027.");
 
     const std::string texto = pantalla.vistaTextoPlano();
     CHECK(texto.find("31") != std::string::npos);
-    CHECK(texto.find("2027-03-10") != std::string::npos);
+    CHECK(texto.find("10/03/2027") != std::string::npos);
     CHECK(texto.find("08:00") != std::string::npos);
     CHECK(texto.find("Ana Gomez") != std::string::npos);
     CHECK(texto.find("Beto Perez") != std::string::npos);
@@ -5660,7 +5673,7 @@ TEST_CASE("el detalle del dia se ve en el mes que se esta viendo",
     abrirDetalle(pantalla, "5");
 
     CHECK(pantalla.vista() == "Detalle");
-    CHECK(escenario.contexto.mensaje().texto() == "OK  1 turno(s) el 2027-04-05.");
+    CHECK(escenario.contexto.mensaje().texto() == "OK  1 turno(s) el 05/04/2027.");
 }
 
 TEST_CASE("un dia sin turnos dice que no hay y como volver", calendario_detalle_sin_turnos) {
@@ -5713,7 +5726,7 @@ TEST_CASE("la agenda muestra el dia en orden cronologico", calendario_agenda) {
 
     pantalla.manejar(eventoCaracter('3'));
     CHECK(pantalla.vista() == "Agenda");
-    CHECK(escenario.contexto.mensaje().texto() == "OK  2 turno(s) el 2027-03-10.");
+    CHECK(escenario.contexto.mensaje().texto() == "OK  2 turno(s) el 10/03/2027.");
 
     const std::string texto = pantalla.vistaTextoPlano();
 
@@ -5743,7 +5756,7 @@ TEST_CASE("la agenda arranca en el dia de hoy que recibe la pantalla",
     CHECK(pantalla.diaDeLaAgenda() == 10);
 
     const std::string texto = pantalla.vistaTextoPlano();
-    CHECK(texto.find("2027-03-10") != std::string::npos);
+    CHECK(texto.find("10/03/2027") != std::string::npos);
 
     // EL DIA DE LA SEMANA LO DICE EL DOMINIO
     //
@@ -5761,12 +5774,12 @@ TEST_CASE("las flechas de la agenda cambian de dia", calendario_agenda_las_flech
 
     pantalla.manejar(eventoTecla(ui::TipoTecla::FlechaDerecha));
     CHECK(pantalla.diaDeLaAgenda() == 11);
-    CHECK(pantalla.vistaTextoPlano().find("2027-03-11") != std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("11/03/2027") != std::string::npos);
 
     pantalla.manejar(eventoTecla(ui::TipoTecla::FlechaIzquierda));
     pantalla.manejar(eventoTecla(ui::TipoTecla::FlechaIzquierda));
     CHECK(pantalla.diaDeLaAgenda() == 9);
-    CHECK(pantalla.vistaTextoPlano().find("2027-03-09") != std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("09/03/2027") != std::string::npos);
 }
 
 TEST_CASE("una agenda sin turnos dice que no hay y como volver", calendario_agenda_sin_turnos) {
@@ -6849,7 +6862,7 @@ TEST_CASE("el listado vacio de turnos ofrece cargar el ejemplo",
     turnos.manejar(eventoCaracter('1'));
     CHECK(turnos.vista() == "Listado");
     CHECK(escenario.contexto.mensaje().texto() == "OK  Datos de ejemplo cargados.");
-    CHECK(turnos.vistaTextoPlano().find("2027-03-10") != std::string::npos);
+    CHECK(turnos.vistaTextoPlano().find("10/03/2027") != std::string::npos);
 }
 
 TEST_CASE("el cero y el escape del estado vacio vuelven",
@@ -7123,7 +7136,8 @@ TEST_CASE("los errores que la aplicacion produce usan el formato unico",
             medicoConEspecialidad(1, "Beto", "Perez", "LEG-1001", Especialidad::CARD));
 
         turnos.manejar(eventoCaracter('1'));
-        agendarConLasPersonasElegidas(turnos, "Ana", "Beto", fechaDesplazada(-5).aTexto(), "10:00");
+        agendarConLasPersonasElegidas(turnos, "Ana", "Beto", fechaDesplazada(-5).aTextoArgentino(),
+                                      "10:00");
         turnos.manejar(eventoTecla(ui::TipoTecla::Enter));
 
         const std::string mensaje = escenario.contexto.mensaje().texto();
@@ -7575,7 +7589,7 @@ TEST_CASE("el flujo de agendar muestra lo que la pantalla trata",
 
     // EL FLUJO: PACIENTE -> ESPECIALIDAD -> MEDICO -> FORMULARIO
     turnos.manejar(eventoCaracter('1'));
-    agendarConLasPersonasElegidas(turnos, "Ana", "Beto", "2027-03-10", "10:00");
+    agendarConLasPersonasElegidas(turnos, "Ana", "Beto", "10/03/2027", "10:00");
     CHECK(turnos.vista() == "Formulario");
 
     // EL TEXTO PLANO DICE QUE SE ESTA RESERVANDO
@@ -7789,7 +7803,7 @@ TEST_CASE("registrar un medico menor de 18 muestra error y con edad valida muest
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(motor, "LEG-1001");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
-    escribir(motor, nacimientoMenor.aTexto());
+    escribir(motor, nacimientoMenor.aTextoArgentino());
 
     // Al confirmar con fecha < 18, permanece en el formulario, muestra error y no crea el medico.
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
@@ -7798,10 +7812,10 @@ TEST_CASE("registrar un medico menor de 18 muestra error y con edad valida muest
     CHECK(escenario.medicos.listar().empty());
 
     // Se corrige la fecha de nacimiento por una adulta valida y se completa el alta.
-    for (std::size_t i = 0; i < nacimientoMenor.aTexto().size(); ++i) {
+    for (std::size_t i = 0; i < nacimientoMenor.aTextoArgentino().size(); ++i) {
         motor.manejar(eventoTecla(ui::TipoTecla::Retroceso));
     }
-    escribir(motor, nacimientoAdulto.aTexto());
+    escribir(motor, nacimientoAdulto.aTextoArgentino());
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
     CHECK(motor.vista() == "Selector");
 
@@ -7817,7 +7831,7 @@ TEST_CASE("registrar un medico menor de 18 muestra error y con edad valida muest
     motor.manejar(eventoCaracter('4'));
     CHECK(motor.vista() == "Listado");
     const std::string listado = motor.vistaTextoPlano();
-    CHECK(listado.find(nacimientoAdulto.aTexto()) != std::string::npos);
+    CHECK(listado.find(nacimientoAdulto.aTextoArgentino()) != std::string::npos);
     CHECK(listado.find(edadEsperada) != std::string::npos);
 
     // En Ficha tambien se muestran la fecha de nacimiento y la edad calculada.
@@ -7828,7 +7842,7 @@ TEST_CASE("registrar un medico menor de 18 muestra error y con edad valida muest
     CHECK(motor.vista() == "Ficha");
     const std::string ficha = motor.vistaTextoPlano();
     CHECK(ficha.find("Ficha de medico #1") != std::string::npos);
-    CHECK(ficha.find(nacimientoAdulto.aTexto()) != std::string::npos);
+    CHECK(ficha.find(nacimientoAdulto.aTextoArgentino()) != std::string::npos);
     CHECK(ficha.find(edadEsperada) != std::string::npos);
 }
 
@@ -7919,7 +7933,7 @@ TEST_CASE("entrar a una nueva subvista en CRUD limpia el mensaje anterior",
     escribir(motor, "2020391");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
-    escribir(motor, "1990-05-15");
+    escribir(motor, "15/05/1990");
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
     CHECK(motor.vista() == "Menu");
     CHECK(escenario.contexto.mensaje().texto() == "OK  Paciente #1 registrado.");

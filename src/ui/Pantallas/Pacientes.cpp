@@ -46,7 +46,7 @@ namespace {
 // vea cuales estan vigentes y cuales son parte del historial.
 std::vector<std::string> filaDeTurno(const Turno& turno) {
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             std::to_string(turno.getDuracionMin()),
             turno.getConsultorio(),
@@ -119,7 +119,7 @@ CrudPersonas<Paciente>::Config configDePacientes(RepositorioPacientes& repositor
          })},
         {"fecha nacimiento", "",
          validadorDelCampo([](Paciente& paciente, const std::string& texto) {
-             const Fecha fecha = Fecha::desdeTextoNacimiento(texto);
+             const Fecha fecha = Fecha::desdeTextoNacimientoArgentino(texto);
              paciente.setFechaNacimiento(fecha, hoyDelSistema());
          })}};
 
@@ -132,7 +132,8 @@ CrudPersonas<Paciente>::Config configDePacientes(RepositorioPacientes& repositor
     config.construir = [](const std::vector<std::string>& valores) {
         const Fecha hoy = hoyDelSistema();
         return Paciente(std::stoi(valores[0]), valores[1], valores[2], valores[3], valores[4],
-                        valores[5], valores[6], Fecha::desdeTextoNacimiento(valores[7]), hoy);
+                        valores[5], valores[6], Fecha::desdeTextoNacimientoArgentino(valores[7]),
+                        hoy);
     };
 
     config.esActivo = [](const Paciente& paciente) { return paciente.esActivo(); };

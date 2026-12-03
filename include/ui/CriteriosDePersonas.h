@@ -86,7 +86,8 @@ inline std::vector<std::string> filaDePaciente(const Paciente& paciente) {
             paciente.getDni(),
             paciente.esActivo() ? "activo" : "inactivo",
             paciente.getObservaciones(),
-            paciente.fechaNacimientoTexto(),
+            paciente.tieneFechaNacimiento() ? paciente.getFechaNacimiento()->aTextoArgentino()
+                                            : std::string(),
             edad ? std::to_string(*edad) : "-"};
 }
 
@@ -142,7 +143,8 @@ inline std::vector<std::string> filaDeMedico(const Medico& medico) {
             medico.getLegajo(),
             descripcionDe(medico.getEspecialidad()),
             medico.esActivo() ? "activo" : "inactivo",
-            medico.fechaNacimientoTexto(),
+            medico.tieneFechaNacimiento() ? medico.getFechaNacimiento()->aTextoArgentino()
+                                          : std::string(),
             edad ? std::to_string(*edad) : "-"};
 }
 

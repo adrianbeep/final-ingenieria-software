@@ -563,6 +563,9 @@ bool CrudPersonas<T>::esTeclaEscape(const Evento& evento) const {
 template <class T>
 bool CrudPersonas<T>::esTeclaVolverConCampoVacio(const Evento& evento,
                                                    const Campo& campo) const {
+    if (campo.etiqueta().find("fecha") != std::string::npos) {
+        return false;
+    }
     return esTeclaVolver(evento) && campo.texto().empty();
 }
 

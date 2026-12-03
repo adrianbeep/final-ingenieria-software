@@ -141,14 +141,14 @@ Campo::Validador validadorDeId() {
     };
 }
 
-// La fecha tiene que tener FORMA AAAA-MM-DD.
+// La fecha tiene que tener FORMA DD/MM/AAAA.
 //
-// Que la fecha EXISTA en el calendario no lo decide el campo: lo decide el
-// turno (que dice "fecha inexistente").
+// Que la fecha EXISTA en el calendario no lo decide el campo: lo decide
+// `Fecha::desdeTextoArgentino`, que es del dominio.
 Campo::Validador validadorDeFecha() {
     return [](const std::string& texto) -> std::string {
-        if (!Utils::esFormatoFecha(texto)) {
-            return "se esperaba AAAA-MM-DD";
+        if (!Utils::esFormatoFechaArgentino(Utils::trim(texto))) {
+            return "se esperaba DD/MM/AAAA";
         }
         return "";
     };
@@ -196,32 +196,15 @@ Campo::Validador validadorDeConsultorio() {
 }
 
 // ---------------------------------------------------------------------------
-// LA FECHA Y LA HORA QUE SE LE PIDEN AL TURNO
+// LA HORA QUE SE LE PIDE AL TURNO
 //
-// EL TEXTO YA TIENE LA FORMA
-//
-// `Utils::esFormatoFecha` y `Utils::esFormatoHora` dicen si el texto tiene
-// forma AAAA-MM-DD y HH:MM: es la validacion de FORMA, la que le toca al
-// campo del formulario. El RANGO (si la fecha existe, si la hora esta en el
-// horario de atencion) es otra pregunta, y la responde el TURNO.
-//
-// POR QUE SE ARMA EL VALOR CRUDO Y NO CON `desdeTexto`
-//
-// `Fecha::desdeTexto` y `Hora::desdeTexto` rechazan tambien los valores
-// fuera de rango, con un mensaje PROPIO ("se esperaba HH:MM con una hora
-// valida"). Lo que el usuario tiene que leer es el del TURNO ("fuera del
-// horario de atencion..."), que es el mismo que usa el servicio: por eso
-// aca se arma el valor CRUDO y lo deja que lo valide el turno. Asi el
-// mensaje es UNO en toda la aplicacion, este o no el dato venga de la
-// pantalla o de un archivo.
+// `Utils::esFormatoHora` dice si el texto tiene forma HH:MM: es la
+// validacion de FORMA, la que le toca al campo del formulario. El RANGO (si
+// la hora esta en el horario de atencion) es otra pregunta, y la responde el
+// TURNO.
 //
 // El texto tiene la forma (el campo la valido), asi que el corte es fijo.
 // ---------------------------------------------------------------------------
-Fecha fechaCruda(const std::string& texto) {
-    return Fecha(std::stoi(texto.substr(0, 4)), std::stoi(texto.substr(5, 2)),
-                 std::stoi(texto.substr(8, 2)));
-}
-
 Hora horaCruda(const std::string& texto) {
     return Hora(std::stoi(texto.substr(0, 2)), std::stoi(texto.substr(3, 2)));
 }
@@ -347,7 +330,7 @@ const std::vector<std::string>& cabecerasCompletasDeTurno() {
 std::vector<std::string> filaDe(const Turno& turno, RepositorioPacientes& pacientes,
                                 RepositorioMedicos& medicos) {
     return {std::to_string(turno.getId()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             nombreDelPaciente(turno.getIdPaciente(), pacientes),
             nombreDelMedico(turno.getIdMedico(), medicos),
@@ -360,7 +343,7 @@ std::vector<std::string> filaDe(const Turno& turno, RepositorioPacientes& pacien
 // `Coincidencia::first` para no competir con el numero posicional de la lista.
 std::vector<std::string> filaDelBuscadorDe(const Turno& turno, RepositorioPacientes& pacientes,
                                            RepositorioMedicos& medicos) {
-    return {turno.getFecha().aTexto(),
+    return {turno.getFecha().aTextoArgentino(),
             turno.getHora().aTexto(),
             nombreDelPaciente(turno.getIdPaciente(), pacientes),
             nombreDelMedico(turno.getIdMedico(), medicos),
@@ -387,7 +370,7 @@ std::vector<std::string> filaCompletaDe(const Turno& turno, RepositorioPacientes
             nombreDelPaciente(turno.getIdPaciente(), pacientes),
             nombreDelMedico(turno.getIdMedico(), medicos),
             descripcionDe(turno.getEspecialidad()),
-            turno.getFecha().aTexto(),
+            turno.getFecha().aTextoArgentino(),
             Fecha::nombreDiaSemana(turno.getFecha().diaSemana()),
             turno.getHora().aTexto(),
             std::to_string(turno.getDuracionMin()),
@@ -402,7 +385,7 @@ std::vector<std::string> filaCompletaDe(const Turno& turno, RepositorioPacientes
 // que reemplaza a otro (y al que lo reemplaza) sin repetir la tabla
 // entera.
 std::string resumenDe(const Turno& turno) {
-    return "#" + std::to_string(turno.getId()) + " (" + turno.getFecha().aTexto() + " "
+    return "#" + std::to_string(turno.getId()) + " (" + turno.getFecha().aTextoArgentino() + " "
         + turno.getHora().aTexto() + ", " + estadoATexto(turno.getEstado()) + ", "
         + turno.getConsultorio() + ")";
 }
@@ -626,12 +609,15 @@ bool PantallaTurnos::esTeclaEscape(const Evento& evento) const {
 // de ese campo es el `Escape`, que es la misma tecla que funciona en todos
 // los demas niveles.
 //
-// Los demas campos (los ids, la fecha, la duracion y el consultorio) no
-// empiezan con un cero: el '0' es "volver" cuando estan vacios, como en el
-// resto de la aplicacion.
+// La hora (`08:00`) y la fecha (`05/03/2027`) pueden empezar con cero: en
+// esos campos el '0' es siempre un dato y para volver se usa `Escape`.
+// Los demas campos (los ids, la duracion y el consultorio) no empiezan con un
+// cero: el '0' es "volver" cuando estan vacios, como en el resto de la app.
 bool PantallaTurnos::esTeclaVolverConCampoVacio(const Evento& evento,
                                                  const Campo& campo) const {
-    if (campo.etiqueta() == ETIQUETA_HORA) {
+    const std::string& et = campo.etiqueta();
+    if (et == ETIQUETA_HORA || et.find("fecha") != std::string::npos ||
+        et.find("Fecha") != std::string::npos) {
         return false;
     }
     return esTeclaVolver(evento) && campo.texto().empty();
@@ -1692,7 +1678,7 @@ void PantallaTurnos::agendarTurno(const DatosFormulario& datos) {
                       datos.idMedico,
                       datos.idPaciente,
                       especialidadDesdeCodigo(datos.especialidad),
-                      fechaCruda(datos.fecha),
+                      Fecha::desdeTextoArgentino(datos.fecha),
                       horaCruda(datos.hora),
                       std::stoi(datos.duracion),
                       datos.consultorio);
@@ -1714,7 +1700,8 @@ void PantallaTurnos::reprogramarTurno(const DatosFormulario& datos) {
     // El id del turno nuevo lo devuelve el servicio (que es el que pide el
     // id al repositorio): sin el, el mensaje "Nuevo turno #32." no se
     // puede armar.
-    const int idNuevo = _servicioTurnos.reprogramar(_idTurno, fechaCruda(datos.fecha),
+    const int idNuevo = _servicioTurnos.reprogramar(_idTurno,
+                                                     Fecha::desdeTextoArgentino(datos.fecha),
                                                      horaCruda(datos.hora));
 
     avisarExito("Turno #" + std::to_string(_idTurno) + " reprogramado. Nuevo turno #"

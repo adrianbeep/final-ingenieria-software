@@ -95,6 +95,12 @@ public:
     // `Fecha::esValida`).
     static bool esFormatoFecha(const std::string& texto);
 
+    // Indica si el texto TIENE FORMA DD/MM/AAAA.
+    // NO valida que la fecha exista en el calendario: "31/04/2026" tiene
+    // formato valido pero no es una fecha existente (eso lo decide
+    // `Fecha::esValida`).
+    static bool esFormatoFechaArgentino(const std::string& texto);
+
     // Indica si el texto TIENE FORMA HH:MM.
     // NO valida el rango ni la granularidad: "08:99" tiene formato valido
     // (eso lo decide `Hora::esValida`).
