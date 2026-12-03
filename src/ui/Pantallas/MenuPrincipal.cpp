@@ -343,9 +343,11 @@ ftxui::Element MenuPrincipal::lineaOpcion(int indice) const {
     partes.push_back(ftxui::text("  "));
 
     ftxui::Element digito = ftxui::text(std::string(1, atajo));
-    const Rol rolAtajo = (atajo == '0' && !elegida) ? Rol::Error : Rol::Realce;
-    if (const auto color = _tema.colorDe(rolAtajo)) {
-        digito = std::move(digito) | ftxui::color(aFtxui(*color));
+    if (!elegida) {
+        const Rol rolAtajo = (atajo == '0') ? Rol::Error : Rol::Realce;
+        if (const auto color = _tema.colorDe(rolAtajo)) {
+            digito = std::move(digito) | ftxui::color(aFtxui(*color));
+        }
     }
     partes.push_back(std::move(digito));
 
@@ -353,8 +355,10 @@ ftxui::Element MenuPrincipal::lineaOpcion(int indice) const {
 
     if (!descripcion.empty()) {
         ftxui::Element textoDesc = ftxui::text(descripcion);
-        if (const auto color = _tema.colorDe(Rol::Secundario)) {
-            textoDesc = std::move(textoDesc) | ftxui::color(aFtxui(*color));
+        if (!elegida) {
+            if (const auto color = _tema.colorDe(Rol::Secundario)) {
+                textoDesc = std::move(textoDesc) | ftxui::color(aFtxui(*color));
+            }
         }
         partes.push_back(std::move(textoDesc));
     }
