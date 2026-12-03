@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="TurnosMedicos" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Release">
+				<Option output="bin/TurnosMedicos" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Release/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+			</Target>
+			<Target title="Tests">
+				<Option output="bin/tests" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Tests/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+			</Target>
+		</Build>
+		<Compiler>
+			<Add option="-std=c++17" />
+			<Add option="-Wall" />
+			<Add option="-Wextra" />
+			<Add option="-Wpedantic" />
+			<Add option="-Wshadow" />
+			<Add option="-Wnon-virtual-dtor" />
+			<Add option="-Woverloaded-virtual" />
+			<Add option="-isystem third_party/ftxui" />
+			<Add option="-DUNICODE" />
+			<Add option="-D_UNICODE" />
+			<Add option="-DNOMINMAX" />
+			<Add directory="include" />
+		</Compiler>
+		<Linker>
+			<Add library="pthread" />
+		</Linker>
+		<Unit filename="include/domain/Especialidad.h" />
+		<Unit filename="include/entities/Medico.h" />
+		<Unit filename="include/entities/Paciente.h" />
+		<Unit filename="include/entities/Persona.h" />
+		<Unit filename="include/entities/Turno.h" />
+		<Unit filename="include/exceptions/ExcepcionesSistema.h" />
+		<Unit filename="include/persistence/ArchivoTexto.h" />
+		<Unit filename="include/repositories/BajaLogicaCompartida.h" />
+		<Unit filename="include/repositories/IRepositorio.h" />
+		<Unit filename="include/repositories/IRepositorioBajaLogica.h" />
+		<Unit filename="include/repositories/RepositorioCRUD.h" />
+		<Unit filename="include/repositories/RepositorioMedicos.h" />
+		<Unit filename="include/repositories/RepositorioPacientes.h" />
+		<Unit filename="include/repositories/RepositorioTurnos.h" />
+		<Unit filename="include/services/ServicioTurnos.h" />
+		<Unit filename="include/structures/ArbolBST.h" />
+		<Unit filename="include/structures/ListaEnlazada.h" />
+		<Unit filename="include/ui/Aplicacion.h" />
+		<Unit filename="include/ui/Buscador.h" />
+		<Unit filename="include/ui/Campo.h" />
+		<Unit filename="include/ui/CargarEjemplo.h" />
+		<Unit filename="include/ui/ColorFtxui.h" />
+		<Unit filename="include/ui/Confirmacion.h" />
+		<Unit filename="include/ui/Consola.h" />
+		<Unit filename="include/ui/Contexto.h" />
+		<Unit filename="include/ui/CriterioBusqueda.h" />
+		<Unit filename="include/ui/CriteriosDePersonas.h" />
+		<Unit filename="include/ui/CrudPersonas.h" />
+		<Unit filename="include/ui/Dibujo.h" />
+		<Unit filename="include/ui/Evento.h" />
+		<Unit filename="include/ui/IdDesdeTexto.h" />
+		<Unit filename="include/ui/MapaCalor.h" />
+		<Unit filename="include/ui/Mensaje.h" />
+		<Unit filename="include/ui/Menu.h" />
+		<Unit filename="include/ui/Mes.h" />
+		<Unit filename="include/ui/NombresDePersonas.h" />
+		<Unit filename="include/ui/Pantalla.h" />
+		<Unit filename="include/ui/Pantallas/AcercaDe.h" />
+		<Unit filename="include/ui/Pantallas/Calendario.h" />
+		<Unit filename="include/ui/Pantallas/Configuracion.h" />
+		<Unit filename="include/ui/Pantallas/Medicos.h" />
+		<Unit filename="include/ui/Pantallas/MenuPrincipal.h" />
+		<Unit filename="include/ui/Pantallas/Pacientes.h" />
+		<Unit filename="include/ui/Pantallas/Reportes.h" />
+		<Unit filename="include/ui/Pantallas/Tema.h" />
+		<Unit filename="include/ui/Pantallas/Turnos.h" />
+		<Unit filename="include/ui/Reloj.h" />
+		<Unit filename="include/ui/RenderDeSelector.h" />
+		<Unit filename="include/ui/Scroll.h" />
+		<Unit filename="include/ui/Selector.h" />
+		<Unit filename="include/ui/Semana.h" />
+		<Unit filename="include/ui/Tabla.h" />
+		<Unit filename="include/ui/Terminal.h" />
+		<Unit filename="include/ui/Theme.h" />
+		<Unit filename="include/utils/Fecha.h" />
+		<Unit filename="include/utils/RutasDeDatos.h" />
+		<Unit filename="include/utils/Utils.h" />
+		<Unit filename="src/domain/Especialidad.cpp" />
+		<Unit filename="src/entities/Medico.cpp" />
+		<Unit filename="src/entities/Paciente.cpp" />
+		<Unit filename="src/entities/Turno.cpp" />
+		<Unit filename="src/exceptions/ExcepcionesSistema.cpp" />
+		<Unit filename="src/main.cpp">
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="src/repositories/RepositorioMedicos.cpp" />
+		<Unit filename="src/repositories/RepositorioPacientes.cpp" />
+		<Unit filename="src/repositories/RepositorioTurnos.cpp" />
+		<Unit filename="src/services/ServicioTurnos.cpp" />
+		<Unit filename="src/ui/Aplicacion.cpp" />
+		<Unit filename="src/ui/Buscador.cpp" />
+		<Unit filename="src/ui/Campo.cpp" />
+		<Unit filename="src/ui/CargarEjemplo.cpp" />
+		<Unit filename="src/ui/ColorFtxui.cpp" />
+		<Unit filename="src/ui/Confirmacion.cpp" />
+		<Unit filename="src/ui/Consola.cpp" />
+		<Unit filename="src/ui/Contexto.cpp" />
+		<Unit filename="src/ui/Mensaje.cpp" />
+		<Unit filename="src/ui/Menu.cpp" />
+		<Unit filename="src/ui/Motor.cpp" />
+		<Unit filename="src/ui/Motor.h" />
+		<Unit filename="src/ui/Pantallas/AcercaDe.cpp" />
+		<Unit filename="src/ui/Pantallas/Calendario.cpp" />
+		<Unit filename="src/ui/Pantallas/Configuracion.cpp" />
+		<Unit filename="src/ui/Pantallas/Medicos.cpp" />
+		<Unit filename="src/ui/Pantallas/MenuPrincipal.cpp" />
+		<Unit filename="src/ui/Pantallas/Pacientes.cpp" />
+		<Unit filename="src/ui/Pantallas/Reportes.cpp" />
+		<Unit filename="src/ui/Pantallas/Tema.cpp" />
+		<Unit filename="src/ui/Pantallas/Turnos.cpp" />
+		<Unit filename="src/ui/Selector.cpp" />
+		<Unit filename="src/ui/Tabla.cpp" />
+		<Unit filename="src/ui/Terminal.cpp" />
+		<Unit filename="src/ui/Theme.cpp" />
+		<Unit filename="src/utils/Fecha.cpp" />
+		<Unit filename="src/utils/RutasDeDatos.cpp" />
+		<Unit filename="src/utils/Utils.cpp" />
+		<Unit filename="tests/test_arbol.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_buscador.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_criterios.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_entidades.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_entrada.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_especialidad.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_excepciones.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_fecha.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_formato.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_framework.h">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_integracion.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_lista.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_main.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_persistencia.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_repositorio.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_rutas.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_selector.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_servicio.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_turno.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_ui.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="tests/test_utils.cpp">
+			<Option target="Tests" />
+		</Unit>
+		<Unit filename="third_party/ftxui/ftxui.cpp">
+			<Option compiler="gcc" use="1" buildCommand="$compiler $options -w $includes -c $file -o $object" />
+		</Unit>
+		<Unit filename="third_party/ftxui/ftxui.hpp" />
+		<Extensions />
+	</Project>
+</CodeBlocks_project_file>

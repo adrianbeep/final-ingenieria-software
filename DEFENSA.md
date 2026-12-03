@@ -165,4 +165,4 @@ classDiagram
 | Cambiar regla de solapamiento (ej. también por consultorio) | `src/services/ServicioTurnos.cpp` -> `verificarSolapamiento()` |
 | Agregar un KPI o cambiar el menú principal | `src/ui/Pantallas/MenuPrincipal.cpp` -> `filaKpis()` / `cajaModulos()` |
 | Compilar y verificar todo en 1 comando | `cmake --build build && ctest --test-dir build --output-on-failure` |
-| Abrir y compilar en **Code::Blocks** (`.cbp`) | `cmake -S . -B build-cb -G "CodeBlocks - Ninja"` (o `"CodeBlocks - MinGW Makefiles"`) y abrir `build-cb/TurnosMedicos.cbp` -> target `TurnosMedicos` -> **F9** |
+| Abrir y compilar en **Code::Blocks** (`.cbp`) | Abrir directamente `TurnosMedicos.cbp` en la raíz del repo -> elegir target `Release` (app) o `Tests` -> **F9** |
