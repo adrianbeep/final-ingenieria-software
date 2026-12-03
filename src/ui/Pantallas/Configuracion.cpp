@@ -61,6 +61,7 @@ void PantallaConfiguracion::volverAtras() {
             _aplicacion.volver();
             return;
         case Vista::Confirmar:
+            _aplicacion.contexto().limpiarMensaje();
             irAMenu();
             return;
     }
@@ -133,6 +134,7 @@ bool PantallaConfiguracion::manejarConfirmacion(const Evento& evento) {
         cargarEjemplo();
     } else {
         // Si NO confirma, se vuelve al menu sin hacer nada.
+        _aplicacion.contexto().limpiarMensaje();
         irAMenu();
     }
     return true;
@@ -154,6 +156,7 @@ void PantallaConfiguracion::abrirTema() {
 }
 
 void PantallaConfiguracion::pedirCargaDeEjemplo() {
+    _aplicacion.contexto().limpiarMensaje();
     // LA CONFIRMACION DE DOS PASOS
     //
     // La carga pisa los datos de trabajo: no se puede deshacer, asi que se

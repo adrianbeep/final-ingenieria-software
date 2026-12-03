@@ -444,6 +444,7 @@ void PantallaCalendario::volverAtras() {
             _aplicacion.volver();
             return;
         default:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Menu);
             return;
     }
@@ -570,6 +571,7 @@ bool PantallaCalendario::manejarGrilla(const Evento& evento) {
 }
 
 void PantallaCalendario::iniciarVerMes() {
+    _aplicacion.contexto().limpiarMensaje();
     // EL ANIO Y EL MES SON DOS PASOS
     //
     // El anio se escribe primero (es el dato mas grande) y el mes despues.
@@ -683,6 +685,7 @@ bool PantallaCalendario::manejarDetalle(const Evento& evento) {
 }
 
 void PantallaCalendario::iniciarDetalleDelDia() {
+    _aplicacion.contexto().limpiarMensaje();
     // EL DIA SE PIDE EN EL MES QUE SE ESTA VIENDO
     //
     // El mes que se esta viendo es el estado de la pantalla: si el usuario
