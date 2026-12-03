@@ -372,6 +372,7 @@ void PantallaReportes::volverAtras() {
             _aplicacion.volver();
             return;
         default:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Menu);
             return;
     }
@@ -543,7 +544,7 @@ bool PantallaReportes::manejarSelector(const Evento& evento) {
     // El selector es un paso DE LA PREGUNTA del reporte, no un nivel del
     // menu: el `Escape` lo deja en el menu del modulo.
     if (esTeclaEscape(evento)) {
-        irA(Vista::Menu);
+        volverAtras();
         return true;
     }
 
@@ -614,17 +615,20 @@ bool PantallaReportes::manejarLectura(const Evento& evento) {
 // ---------------------------------------------------------------------------
 
 void PantallaReportes::iniciarTurnosPorFecha() {
+    _aplicacion.contexto().limpiarMensaje();
     _reporte = Reporte::TurnosPorFecha;
     _campo = std::make_unique<Campo>("Fecha", "", validadorDeFecha());
     irA(Vista::Campo);
 }
 
 void PantallaReportes::iniciarTurnosPorPaciente() {
+    _aplicacion.contexto().limpiarMensaje();
     _reporte = Reporte::TurnosPorPaciente;
     abrirBuscadorDePacientes();
 }
 
 void PantallaReportes::iniciarTurnosPorMedico() {
+    _aplicacion.contexto().limpiarMensaje();
     _reporte = Reporte::TurnosPorMedico;
     abrirBuscadorDeMedicos();
 }
@@ -710,6 +714,7 @@ void PantallaReportes::confirmarPersona() {
 }
 
 void PantallaReportes::iniciarOcupacion() {
+    _aplicacion.contexto().limpiarMensaje();
     // LA SEMANA SE PIDE CON UNA FECHA
     //
     // La fecha que se escribe es un dia cualquiera de la semana: el reporte
@@ -757,6 +762,7 @@ void PantallaReportes::mostrarBajas() {
 }
 
 void PantallaReportes::abrirSelector() {
+    _aplicacion.contexto().limpiarMensaje();
     // LA ESPECIALIDAD SE ELIGE DE LAS DOCE DEL CATALOGO
     //
     // Es el mismo criterio que usa la pantalla de turnos: la especialidad no

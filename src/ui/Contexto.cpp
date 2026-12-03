@@ -33,6 +33,10 @@ void Contexto::mostrarMensaje(const Mensaje& mensaje) {
     _mensaje = mensaje;
 }
 
+void Contexto::limpiarMensaje() {
+    _mensaje = Mensaje::vacio();
+}
+
 const Mensaje& Contexto::mensaje() const {
     return _mensaje;
 }

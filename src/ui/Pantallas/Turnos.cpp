@@ -508,7 +508,10 @@ PantallaTurnos::PantallaTurnos(Aplicacion& aplicacion,
     _menu.agregar('2', "Cancelar turno", [this]() { abrirBuscador(Accion::Cancelar); });
     _menu.agregar('3', "Reprogramar turno", [this]() { abrirBuscador(Accion::Reprogramar); });
     _menu.agregar('4', "Modificar turno", [this]() { abrirBuscador(Accion::Modificar); });
-    _menu.agregar('5', "Listar todos", [this]() { irA(Vista::Listado); });
+    _menu.agregar('5', "Listar todos", [this]() {
+        _aplicacion.contexto().limpiarMensaje();
+        irA(Vista::Listado);
+    });
     _menu.agregar('6', "Buscar", [this]() { abrirCriterio(); });
     _menu.agregar('7', "Ver detalle", [this]() { abrirBuscador(Accion::Detalle); });
     _menu.agregar('0', "Volver", [this]() { volverAtras(); });
@@ -566,6 +569,7 @@ void PantallaTurnos::volverAtras() {
             _aplicacion.volver();
             return;
         case Vista::Confirmar:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Busqueda);
             return;
         case Vista::Selector:
@@ -577,6 +581,7 @@ void PantallaTurnos::volverAtras() {
             // del buscador de medicos): no hay formulario atras, asi que se
             // vuelve al menu del modulo (el flujo se cancela, como cuando
             // se cancela en cualquiera de los dos buscadores).
+            _aplicacion.contexto().limpiarMensaje();
             if (_accion == Accion::Agendar) {
                 irA(Vista::Menu);
                 return;
@@ -584,12 +589,15 @@ void PantallaTurnos::volverAtras() {
             irA(Vista::Formulario);
             return;
         case Vista::Valor:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Criterio);
             return;
         case Vista::ConfirmarEjemplo:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Listado);
             return;
         default:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Menu);
             return;
     }
@@ -940,6 +948,7 @@ bool PantallaTurnos::manejarConfirmacion(const Evento& evento) {
         ejecutarCancelacion();
     } else {
         // Si NO confirma, se vuelve a la vista anterior (la del buscador).
+        _aplicacion.contexto().limpiarMensaje();
         irA(Vista::Busqueda);
     }
     return true;
@@ -966,6 +975,7 @@ void PantallaTurnos::pedirCargaDeEjemplo() {
     // La confirmacion se dibuja en unas filas conocidas: se lo dice para que
     // su hit-testing del raton funcione.
     _confirmacionEjemplo->definirFilaInicial(FILA_INICIAL_CONFIRMACION);
+    _aplicacion.contexto().limpiarMensaje();
     irA(Vista::ConfirmarEjemplo);
 }
 
@@ -1011,6 +1021,7 @@ bool PantallaTurnos::manejarConfirmacionEjemplo(const Evento& evento) {
         ejecutarCargaDeEjemplo();
     } else {
         // Si NO confirma, se vuelve al listado sin hacer nada.
+        _aplicacion.contexto().limpiarMensaje();
         irA(Vista::Listado);
     }
     return true;
@@ -1070,6 +1081,7 @@ bool PantallaTurnos::manejarLectura(const Evento& evento) {
 // ---------------------------------------------------------------------------
 
 void PantallaTurnos::iniciarAgendar() {
+    _aplicacion.contexto().limpiarMensaje();
     _accion = Accion::Agendar;
 
     // EL PACIENTE SE ELIGE PRIMERO
@@ -1407,6 +1419,7 @@ void PantallaTurnos::confirmarSeleccion() {
             return;
         }
 
+        _aplicacion.contexto().limpiarMensaje();
         abrirBuscadorDeMedicos();
         return;
     }
@@ -1467,6 +1480,7 @@ void PantallaTurnos::confirmarSeleccion() {
 // ---------------------------------------------------------------------------
 
 void PantallaTurnos::abrirBuscador(Accion accion) {
+    _aplicacion.contexto().limpiarMensaje();
     _accion = accion;
     // EL BUSCADOR DE LOS TURNOS
     //
@@ -1758,6 +1772,7 @@ void PantallaTurnos::ejecutarCancelacion() {
 // ---------------------------------------------------------------------------
 
 void PantallaTurnos::abrirCriterio() {
+    _aplicacion.contexto().limpiarMensaje();
     irA(Vista::Criterio);
 }
 

@@ -54,10 +54,12 @@
 //
 // EL MENSAJE DE LA ULTIMA OPERACION
 //
-// Es el UNICO estado que se comparte ENTRE pantallas: el motor CRUD avisa
-// "OK  Paciente #7 registrado." y el menu principal lo muestra cuando el
-// usuario vuelve. Vive en el contexto (y no en una variable global) porque
-// el contexto es justamente el objeto que las pantallas tienen en comun.
+// Vive en el contexto (y no en una variable global) porque las pantallas lo
+// escriben al terminar una operacion ("OK  Paciente #7 registrado.",
+// "ERR ...") y lo dibujan en su propio pie. Al navegar a otra pantalla
+// (`Aplicacion::ir` / `Aplicacion::volver`) o cancelar/cambiar de subvista,
+// se limpia con `limpiarMensaje()` para que no quede pegado en pantallas que
+// ya no tienen relacion con esa operacion.
 //
 // OJO: el mensaje NO es un error del dominio: es un dato de la capa `ui`,
 // asi que vive en `ui::Mensaje` y no en la capa de dominio.
@@ -84,11 +86,12 @@ public:
 
     // EL MENSAJE DE LA ULTIMA OPERACION
     //
-    // Lo escribe la pantalla que termina una operacion y lo lee la pantalla
-    // a la que se vuelve. Es un DATO, no una impresion: el motor dibuja la
-    // pantalla entera y un `std::cout` en el medio se cuela entre dos
-    // frames (decision D38).
+    // Lo escribe la pantalla que termina una operacion y se limpia al navegar
+    // entre pantallas o al volver/cambiar de subvista. Es un DATO, no una
+    // impresion: el motor dibuja la pantalla entera y un `std::cout` en el
+    // medio se cuela entre dos frames (decision D38).
     void mostrarMensaje(const Mensaje& mensaje);
+    void limpiarMensaje();
     const Mensaje& mensaje() const;
 
 private:
