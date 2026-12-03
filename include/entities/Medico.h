@@ -4,6 +4,7 @@
 #include "entities/Persona.h"
 
 #include <cstddef>
+#include <optional>
 #include <ostream>
 #include <string>
 
@@ -56,7 +57,9 @@ public:
            const std::string& email_,
            const std::string& telefono_,
            const std::string& legajo_,
-           const Especialidad& especialidad_);
+           const Especialidad& especialidad_,
+           std::optional<Fecha> fechaNacimiento_ = std::nullopt,
+           std::optional<Fecha> fechaReferencia_ = std::nullopt);
 
     std::string getTipo() const override;
 
@@ -78,22 +81,23 @@ public:
     // Nombres de los campos del formato canonico, separados por '|'.
     static std::string esquema();
 
-    // Nombres de los campos del formato ANTERIOR (la v2), separados por '|'.
+    // Nombres de los campos del formato ANTERIOR (la v3), separados por '|'.
     //
-    // EL ESQUEMA DE ESTE TIPO NO CAMBIO ENTRE v2 Y v3
-    //
-    // El medico no sumo ningun campo: el unico cambio del formato v3 fue
-    // el `observaciones` del PACIENTE. Por eso su esquema anterior es el
-    // mismo que el actual: la capa de persistencia no tiene que saber esto,
-    // lo declara la entidad.
+    // Es el esquema que el medico TENIA antes del campo `fechaNacimiento`:
+    // el loader lo usa para leer los archivos v3 sin rechazarlos.
     static std::string esquemaAnterior();
 
     // --- Limites de los campos, con nombre ---
     static constexpr std::size_t LEGAJO_LONGITUD_MINIMA = 4;
     static constexpr std::size_t LEGAJO_LONGITUD_MAXIMA = 12;
+    static constexpr int EDAD_MINIMA = 18;
+
+protected:
+    void validarFechaNacimiento(const Fecha& v, const Fecha& referencia) const override;
 
 private:
-    static constexpr std::size_t CANTIDAD_CAMPOS = 8;
+    static constexpr std::size_t CANTIDAD_CAMPOS = 9;
+    static constexpr std::size_t CANTIDAD_CAMPOS_ANTERIOR = 8;
 
     static bool legajoValido(const std::string& v);
 

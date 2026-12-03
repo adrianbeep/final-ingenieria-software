@@ -69,6 +69,20 @@ bool Fecha::esValida(int anio, int mes, int dia) {
     return dia >= 1 && dia <= dias;
 }
 
+bool Fecha::esFechaDeNacimientoValida(int anio, int mes, int dia) {
+    if (anio < ANIO_NACIMIENTO_MINIMO || anio > ANIO_MAXIMO) {
+        return false;
+    }
+    if (mes < 1 || mes > 12) {
+        return false;
+    }
+    const int dias = diasDelMes(anio, mes);
+    if (dias == 0) {
+        return false;
+    }
+    return dia >= 1 && dia <= dias;
+}
+
 Fecha Fecha::desdeTexto(const std::string& texto) {
     if (!Utils::esFormatoFecha(texto)) {
         throw DatoInvalidoException("fecha", texto, "se esperaba AAAA-MM-DD con una fecha existente");
@@ -83,6 +97,33 @@ Fecha Fecha::desdeTexto(const std::string& texto) {
     }
 
     return Fecha(anio, mes, dia);
+}
+
+Fecha Fecha::desdeTextoNacimiento(const std::string& texto) {
+    const std::string t = Utils::trim(texto);
+    if (!Utils::esFormatoFecha(t)) {
+        throw DatoInvalidoException("fechaNacimiento", texto,
+                                    "se esperaba AAAA-MM-DD con una fecha de nacimiento valida");
+    }
+
+    const int anio = std::stoi(t.substr(0, 4));
+    const int mes = std::stoi(t.substr(5, 2));
+    const int dia = std::stoi(t.substr(8, 2));
+
+    if (!esFechaDeNacimientoValida(anio, mes, dia)) {
+        throw DatoInvalidoException("fechaNacimiento", texto,
+                                    "se esperaba AAAA-MM-DD con una fecha de nacimiento valida");
+    }
+
+    return Fecha(anio, mes, dia);
+}
+
+int Fecha::aniosCumplidos(const Fecha& referencia) const {
+    int anios = referencia.anio - anio;
+    if (referencia.mes < mes || (referencia.mes == mes && referencia.dia < dia)) {
+        --anios;
+    }
+    return anios;
 }
 
 std::string Fecha::aTexto() const {

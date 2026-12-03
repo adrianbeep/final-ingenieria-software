@@ -14,7 +14,9 @@ Medico::Medico(int id_,
                const std::string& email_,
                const std::string& telefono_,
                const std::string& legajo_,
-               const Especialidad& especialidad_) {
+               const Especialidad& especialidad_,
+               std::optional<Fecha> fechaNacimiento_,
+               std::optional<Fecha> fechaReferencia_) {
     // Se valida a traves de los setters: el constructor no puede dejar una
     // entidad invalida en pie.
     setId(id_);
@@ -24,6 +26,7 @@ Medico::Medico(int id_,
     setTelefono(telefono_);
     setLegajo(legajo_);
     setEspecialidad(especialidad_);
+    inicializarFechaNacimiento(fechaNacimiento_, fechaReferencia_);
 }
 
 std::string Medico::getTipo() const {
@@ -68,19 +71,28 @@ bool Medico::legajoValido(const std::string& v) {
     return true;
 }
 
+void Medico::validarFechaNacimiento(const Fecha& v, const Fecha& referencia) const {
+    if (v.aniosCumplidos(referencia) < EDAD_MINIMA) {
+        throw DatoInvalidoException("fechaNacimiento", v.aTexto(),
+                                    "el medico debe tener al menos "
+                                        + std::to_string(EDAD_MINIMA) + " anos");
+    }
+}
+
 std::ostream& operator<<(std::ostream& os, const Medico& medico) {
     medico.escribirComunes(os);
     // La especialidad viaja con su CODIGO ("CARD"), no con su descripcion:
     // el archivo guarda el codigo corto y estable, y el texto largo puede
     // cambiar sin invalidar los datos.
-    return os << '|' << medico.legajo << '|' << codigoDe(medico.especialidad);
+    return os << '|' << medico.legajo << '|' << codigoDe(medico.especialidad) << '|'
+              << medico.fechaNacimientoTexto();
 }
 
 Medico Medico::fromRegistro(const std::string& linea) {
     const std::vector<std::string> campos = Utils::separar(linea, '|');
-    if (campos.size() != CANTIDAD_CAMPOS) {
+    if (campos.size() != CANTIDAD_CAMPOS && campos.size() != CANTIDAD_CAMPOS_ANTERIOR) {
         throw DatoInvalidoException("registro", linea,
-                                    "se esperaban 8 campos para un medico y llegaron "
+                                    "se esperaban 8 o 9 campos para un medico y llegaron "
                                         + std::to_string(campos.size()));
     }
 
@@ -91,18 +103,16 @@ Medico Medico::fromRegistro(const std::string& linea) {
     // codigo no existe, `especialidadDesdeCodigo` lanza `DatoInvalidoException`
     // con el campo "especialidad".
     medico.setEspecialidad(especialidadDesdeCodigo(campos[7]));
+    if (campos.size() == CANTIDAD_CAMPOS) {
+        medico.cargarFechaNacimientoDesdeRegistro(campos[8]);
+    }
     return medico;
 }
 
 std::string Medico::esquema() {
-    return "id|nombre|apellido|email|telefono|activo|legajo|especialidad";
+    return "id|nombre|apellido|email|telefono|activo|legajo|especialidad|fechaNacimiento";
 }
 
 std::string Medico::esquemaAnterior() {
-    // EL ESQUEMA DE ESTE TIPO NO CAMBIO ENTRE v2 Y v3
-    //
-    // El medico no sumo ningun campo: el unico cambio del formato v3 fue
-    // el `observaciones` del paciente. Por eso el esquema anterior es el
-    // mismo que el actual.
-    return esquema();
+    return "id|nombre|apellido|email|telefono|activo|legajo|especialidad";
 }

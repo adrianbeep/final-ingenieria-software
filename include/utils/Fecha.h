@@ -23,6 +23,7 @@ struct Fecha {
     int dia;
 
     static constexpr int ANIO_MINIMO = 2000;
+    static constexpr int ANIO_NACIMIENTO_MINIMO = 1900;
     static constexpr int ANIO_MAXIMO = 2100;
 
     // Por defecto, la primera fecha valida del dominio (2000-01-01).
@@ -38,12 +39,24 @@ struct Fecha {
     // anios permitido por el dominio.
     static bool esValida(int anio, int mes, int dia);
 
+    // Indica si la fecha existe en el calendario y esta dentro del rango de
+    // fechas de nacimiento permitido (ANIO_NACIMIENTO_MINIMO .. ANIO_MAXIMO).
+    static bool esFechaDeNacimientoValida(int anio, int mes, int dia);
+
     // Parsea un texto "AAAA-MM-DD". Lanza `DatoInvalidoException` si el
     // formato no es correcto o si la fecha no existe en el calendario.
     // NOTA: este header NO incluye la cabecera de excepciones a proposito
     // (para no propagar una dependencia de la UI hacia el dominio); la
     // excepcion se declara en el .cpp.
     static Fecha desdeTexto(const std::string& texto);
+
+    // Parsea un texto "AAAA-MM-DD" como fecha de nacimiento (admite anios
+    // desde `ANIO_NACIMIENTO_MINIMO`). Lanza `DatoInvalidoException` con el
+    // campo "fechaNacimiento" si el formato o la fecha no son validos.
+    static Fecha desdeTextoNacimiento(const std::string& texto);
+
+    // Anios cumplidos a la fecha de referencia indicada.
+    int aniosCumplidos(const Fecha& referencia) const;
 
     // Texto con formato "AAAA-MM-DD", con ceros a la izquierda.
     std::string aTexto() const;

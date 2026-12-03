@@ -259,24 +259,23 @@ public:
     // header: por eso el loader puede decir con precision que paso cuando
     // el archivo no se puede leer.
     //
-    // LA VERSION 3 ES LA DEL CAMPO `observaciones`
+    // LA VERSION 4 ES LA DEL CAMPO `fechaNacimiento`
     //
-    // El paciente suma un campo opcional (`observaciones`). La version 2 es
-    // la del esquema medico: el `dni` del paciente es NUMERICO (en la
-    // version 1 era una matricula alfanumerica) y la especialidad se
-    // guarda POR CODIGO ("CARD"), no por descripcion.
+    // Tanto pacientes como medicos suman el campo `fechaNacimiento` (la edad
+    // nunca se persiste: se calcula dinamicamente). La version 3 es la del
+    // campo `observaciones` del paciente (sin `fechaNacimiento`).
     //
-    // Un archivo de version 1 se RECHAZA con un error claro: el loader dice
-    // las DOS versiones (la del archivo y la que lee) en vez de adivinar
-    // como migrarlo.
-    static constexpr int VERSION_FORMATO = 3;
+    // Un archivo de una version que no se entiende se RECHAZA con un error
+    // claro: el loader dice las DOS versiones (la del archivo y las que lee)
+    // en vez de adivinar como migrarlo.
+    static constexpr int VERSION_FORMATO = 4;
 
     // La version ANTERIOR del formato: la que el loader todavia ENTIENDE.
     //
     // Un archivo de esta version SE LEE: se lee con el esquema de esa
     // version (`T::esquemaAnterior()`) y los campos que no existian todavia
     // quedan vacios. Por eso el campo nuevo no rompe los archivos viejos.
-    static constexpr int VERSION_ANTERIOR = 2;
+    static constexpr int VERSION_ANTERIOR = 3;
 
     explicit ArchivoTexto(std::string ruta_, std::string nombreEntidad_);
 

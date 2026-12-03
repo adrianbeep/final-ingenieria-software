@@ -6,6 +6,8 @@
 #include "repositories/IRepositorioBajaLogica.h"
 #include "services/ServicioTurnos.h"
 #include "ui/CriteriosDePersonas.h"
+#include "ui/Reloj.h"
+#include "utils/Fecha.h"
 
 #include <functional>
 #include <memory>
@@ -114,17 +116,23 @@ CrudPersonas<Paciente>::Config configDePacientes(RepositorioPacientes& repositor
          })},
         {"observaciones", "", validadorDelCampo([](Paciente& paciente, const std::string& texto) {
              paciente.setObservaciones(texto);
+         })},
+        {"fecha nacimiento", "",
+         validadorDelCampo([](Paciente& paciente, const std::string& texto) {
+             const Fecha fecha = Fecha::desdeTextoNacimiento(texto);
+             paciente.setFechaNacimiento(fecha, hoyDelSistema());
          })}};
 
     // EL CONSTRUCTOR DE LA ENTIDAD
     //
     // El vector que llega es [id, nombre, apellido, email, telefono,
-    // dni, observaciones]: el id va adelante porque lo PROPONE el
-    // repositorio (o es el id de la entidad que se esta modificando) y
-    // nunca lo escribe el usuario.
+    // dni, observaciones, fechaNacimiento]: el id va adelante porque lo
+    // PROPONE el repositorio (o es el id de la entidad que se esta
+    // modificando) y nunca lo escribe el usuario.
     config.construir = [](const std::vector<std::string>& valores) {
+        const Fecha hoy = hoyDelSistema();
         return Paciente(std::stoi(valores[0]), valores[1], valores[2], valores[3], valores[4],
-                      valores[5], valores[6]);
+                        valores[5], valores[6], Fecha::desdeTextoNacimiento(valores[7]), hoy);
     };
 
     config.esActivo = [](const Paciente& paciente) { return paciente.esActivo(); };
