@@ -1,5 +1,6 @@
 #include "ui/Pantallas/MenuPrincipal.h"
 
+#include "entities/Turno.h"
 #include "ui/Aplicacion.h"
 #include "ui/ColorFtxui.h"
 #include "ui/Contexto.h"
@@ -19,9 +20,51 @@
 
 #include <cstddef>
 #include <string>
+#include <utility>
 
 namespace ui {
 namespace Pantallas {
+namespace {
+
+constexpr std::size_t ANCHO_COLUMNA_ETIQUETA = 20;
+
+std::string descripcionDe(char atajo) {
+    switch (atajo) {
+        case '1':
+            return "Altas, bajas, modificaciones y fichas";
+        case '2':
+            return "Especialidades, legajos y fichas";
+        case '3':
+            return "Agendar, reprogramar, cancelar y detalle";
+        case '4':
+            return "Por fecha, persona, especialidad y ocupacion";
+        case '5':
+            return "Vista mensual, mapa de calor y agenda";
+        case '6':
+            return "Datos de ejemplo y ajustes del sistema";
+        case '7':
+            return "Informacion del sistema y atajos";
+        case '8':
+            return "Cambiar paleta oscuro, claro o sin color";
+        case '0':
+            return "Cerrar la aplicacion";
+        default:
+            return "";
+    }
+}
+
+std::string rellenarADerecha(const std::string& texto, std::size_t ancho) {
+    if (texto.size() >= ancho) {
+        return texto + "  ";
+    }
+    return texto + std::string(ancho - texto.size(), ' ');
+}
+
+ftxui::Element espaciadorHorizontal() {
+    return ftxui::text("") | ftxui::xflex;
+}
+
+} // namespace
 
 MenuPrincipal::MenuPrincipal(Aplicacion& aplicacion)
     : _aplicacion(aplicacion), _menu("Sistema de Turnos") {
@@ -153,24 +196,21 @@ std::string MenuPrincipal::textoPlano() const {
 ftxui::Element MenuPrincipal::renderizar() {
     ftxui::Elements lineas;
 
-    // Fila 0: el encabezado.
-    lineas.push_back(encabezado());
-    // Fila 1: el separador.
-    lineas.push_back(ftxui::separator());
-
-    // Filas 2 en adelante: las opciones del menu, UNA POR LINEA. El menu
-    // dibuja una opcion por linea, asi que la opcion `i` queda en la fila
-    // `FILA_INICIAL + i`, que es lo que usa el hit-testing del raton.
-    for (int i = 0; i < _menu.cantidad(); ++i) {
-        lineas.push_back(lineaOpcion(i));
-    }
-
-    lineas.push_back(ftxui::separator());
+    // Filas 0..4 (altura 5): banner superior con borde doble.
+    lineas.push_back(bannerSuperior());
+    // Fila 5 (altura 1): espacio entre banner y tarjetas KPI.
+    lineas.push_back(ftxui::text(""));
+    // Filas 6..9 (altura 4): fila de 4 tarjetas KPI con datos en vivo.
+    lineas.push_back(filaKpis());
+    // Fila 10 (altura 1): espacio entre tarjetas KPI y caja de modulos.
+    lineas.push_back(ftxui::text(""));
+    // Filas 11..23 (altura 13): caja de modulos con las 9 opciones en FILA_INICIAL + i.
+    lineas.push_back(cajaModulos());
 
     // EL MENSAJE DE LA ULTIMA OPERACION
     //
-    // Va debajo del menu: es el resultado de lo que se hizo en la pantalla
-    // anterior (por ejemplo, el alta de un paciente).
+    // Va debajo de la caja de modulos: es el resultado de lo que se hizo en la
+    // pantalla anterior (por ejemplo, el alta de un paciente).
     const Mensaje& mensaje = _aplicacion.contexto().mensaje();
     if (!mensaje.esVacio()) {
         lineas.push_back(lineaMensaje());
@@ -181,23 +221,151 @@ ftxui::Element MenuPrincipal::renderizar() {
     return ftxui::vbox(std::move(lineas));
 }
 
-ftxui::Element MenuPrincipal::encabezado() const {
-    ftxui::Element elemento = ftxui::text(_aplicacion.titulo());
+ftxui::Element MenuPrincipal::bannerSuperior() const {
+    ftxui::Element titulo = ftxui::text(" " + _aplicacion.titulo()) | ftxui::bold;
     if (const auto color = _tema.colorDe(Rol::Titulo)) {
-        elemento = elemento | ftxui::color(aFtxui(*color)) | ftxui::bold;
+        titulo = titulo | ftxui::color(aFtxui(*color));
     }
-    return elemento;
+
+    ftxui::Element subtitulo = ftxui::text("Panel principal ");
+    if (const auto color = _tema.colorDe(Rol::Secundario)) {
+        subtitulo = subtitulo | ftxui::color(aFtxui(*color));
+    }
+
+    ftxui::Element fecha = ftxui::text(" Fecha: " + hoyDelSistema().aTextoArgentino());
+    if (const auto color = _tema.colorDe(Rol::Secundario)) {
+        fecha = fecha | ftxui::color(aFtxui(*color));
+    }
+
+    ftxui::Element contenido = ftxui::vbox({
+        ftxui::hbox({std::move(titulo), espaciadorHorizontal(), std::move(subtitulo)}),
+        ftxui::separator(),
+        std::move(fecha)
+    });
+
+    if (const auto color = _tema.colorDe(Rol::Titulo)) {
+        return std::move(contenido) | ftxui::borderStyled(ftxui::DOUBLE, aFtxui(*color));
+    }
+    return std::move(contenido) | ftxui::borderDouble;
+}
+
+ftxui::Element MenuPrincipal::tarjetaKpi(const std::string& etiqueta,
+                                         const std::string& valor,
+                                         Rol rol) const {
+    ftxui::Element lineaEtiqueta = ftxui::text(etiqueta);
+    if (const auto color = _tema.colorDe(Rol::Secundario)) {
+        lineaEtiqueta = std::move(lineaEtiqueta) | ftxui::color(aFtxui(*color));
+    }
+
+    ftxui::Element lineaValor = ftxui::text(valor) | ftxui::bold;
+    if (const auto color = _tema.colorDe(rol)) {
+        lineaValor = std::move(lineaValor) | ftxui::color(aFtxui(*color));
+    }
+
+    ftxui::Element contenido = ftxui::vbox({
+        std::move(lineaEtiqueta) | ftxui::hcenter,
+        std::move(lineaValor) | ftxui::hcenter
+    });
+
+    if (const auto color = _tema.colorDe(rol)) {
+        return std::move(contenido)
+            | ftxui::borderStyled(ftxui::ROUNDED, aFtxui(*color))
+            | ftxui::xflex;
+    }
+    return std::move(contenido) | ftxui::borderRounded | ftxui::xflex;
+}
+
+ftxui::Element MenuPrincipal::filaKpis() const {
+    const Contexto& contexto = _aplicacion.contexto();
+
+    const std::size_t medActivos = contexto.medicos().listarActivos().size();
+    const std::size_t medTotal = contexto.medicos().contar();
+
+    const std::size_t pacActivos = contexto.pacientes().listarActivos().size();
+    const std::size_t pacTotal = contexto.pacientes().contar();
+
+    const Fecha hoy = hoyDelSistema();
+    std::size_t turnosActivos = 0;
+    std::size_t turnosHoy = 0;
+    for (const Turno& turno : contexto.turnos().listar()) {
+        if (turno.getEstado() == EstadoTurno::Activo) {
+            ++turnosActivos;
+            if (turno.getFecha() == hoy) {
+                ++turnosHoy;
+            }
+        }
+    }
+
+    return ftxui::hbox({
+        tarjetaKpi("MEDICOS ACTIVOS",
+                   std::to_string(medActivos) + " / " + std::to_string(medTotal),
+                   Rol::EtiquetaDeCampo),
+        tarjetaKpi("PACIENTES ACTIVOS",
+                   std::to_string(pacActivos) + " / " + std::to_string(pacTotal),
+                   Rol::Titulo),
+        tarjetaKpi("TURNOS ACTIVOS",
+                   std::to_string(turnosActivos),
+                   Rol::Advertencia),
+        tarjetaKpi("TURNOS HOY",
+                   std::to_string(turnosHoy),
+                   Rol::EstadoActivo)
+    });
+}
+
+ftxui::Element MenuPrincipal::cajaModulos() const {
+    ftxui::Element encabezadoCaja = ftxui::text(" MODULOS DEL SISTEMA") | ftxui::bold;
+    if (const auto color = _tema.colorDe(Rol::Titulo)) {
+        encabezadoCaja = std::move(encabezadoCaja) | ftxui::color(aFtxui(*color));
+    }
+
+    ftxui::Elements filas;
+    filas.push_back(std::move(encabezadoCaja));
+    filas.push_back(ftxui::separator());
+
+    for (int i = 0; i < _menu.cantidad(); ++i) {
+        filas.push_back(lineaOpcion(i));
+    }
+
+    ftxui::Element contenido = ftxui::vbox(std::move(filas));
+    if (const auto color = _tema.colorDe(Rol::TablaBorde)) {
+        return std::move(contenido) | ftxui::borderStyled(ftxui::ROUNDED, aFtxui(*color));
+    }
+    return std::move(contenido) | ftxui::borderRounded;
 }
 
 ftxui::Element MenuPrincipal::lineaOpcion(int indice) const {
-    // EL DIGITO CON EL COLOR DE REALCE
-    //
-    // Es la tecla que hay que apretar: la linea la dibuja el helper
-    // compartido (ver `ui/Dibujo.h`), asi que es la misma en toda la
-    // aplicacion.
-    return lineaDeOpcion(_tema, std::string(1, _menu.atajoDe(indice)),
-                          _menu.etiquetas()[static_cast<std::size_t>(indice)],
-                          indice == _menu.seleccion());
+    const char atajo = _menu.atajoDe(indice);
+    const bool elegida = (indice == _menu.seleccion());
+    const std::string& etiqueta = _menu.etiquetas()[static_cast<std::size_t>(indice)];
+    const std::string descripcion = descripcionDe(atajo);
+
+    ftxui::Elements partes;
+    partes.push_back(ftxui::text("  "));
+
+    ftxui::Element digito = ftxui::text(std::string(1, atajo));
+    const Rol rolAtajo = (atajo == '0' && !elegida) ? Rol::Error : Rol::Realce;
+    if (const auto color = _tema.colorDe(rolAtajo)) {
+        digito = std::move(digito) | ftxui::color(aFtxui(*color));
+    }
+    partes.push_back(std::move(digito));
+
+    partes.push_back(ftxui::text(". " + rellenarADerecha(etiqueta, ANCHO_COLUMNA_ETIQUETA)));
+
+    if (!descripcion.empty()) {
+        ftxui::Element textoDesc = ftxui::text(descripcion);
+        if (const auto color = _tema.colorDe(Rol::Secundario)) {
+            textoDesc = std::move(textoDesc) | ftxui::color(aFtxui(*color));
+        }
+        partes.push_back(std::move(textoDesc));
+    }
+
+    partes.push_back(espaciadorHorizontal());
+
+    ftxui::Element elemento = ftxui::hbox(std::move(partes));
+    if (elegida) {
+        elemento = std::move(elemento) | ftxui::inverted;
+    }
+    return elemento;
 }
 
 ftxui::Element MenuPrincipal::lineaMensaje() const {
