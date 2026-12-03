@@ -5411,7 +5411,7 @@ TEST_CASE("un anio que no existe muestra el error debajo del campo",
 
     // LA VISTA NO CAMBIA: el usuario corrige el anio.
     CHECK(pantalla.vista() == "Anio");
-    CHECK(pantalla.vistaTextoPlano().find("el anio tiene que ser un numero entre 2000 y 2100")
+    CHECK(pantalla.vistaTextoPlano().find("el año tiene que ser un número entre 2000 y 2100")
           != std::string::npos);
 }
 
@@ -5426,7 +5426,7 @@ TEST_CASE("en el campo del anio el cero es un dato si ya hay texto",
 
     // El cero NO fue "volver": es parte del anio.
     CHECK(pantalla.vista() == "Anio");
-    CHECK(pantalla.vistaTextoPlano().find("Anio: 20|") != std::string::npos);
+    CHECK(pantalla.vistaTextoPlano().find("Año: 20|") != std::string::npos);
 }
 
 TEST_CASE("el cero de un campo vacio del calendario vuelve al menu", calendario_cero_vuelve) {
@@ -6665,7 +6665,7 @@ TEST_CASE("acerca de dice los datos del trabajo practico", acerca_de_los_datos) 
 
     const std::string texto = pantalla.vistaTextoPlano();
     CHECK(texto.find("Sistema de Turnos Medicos") != std::string::npos);
-    CHECK(texto.find("Analisis de Sistemas, segundo anio") != std::string::npos);
+    CHECK(texto.find("Análisis de Sistemas, segundo año") != std::string::npos);
     CHECK(texto.find("Trabajo Practico Final de Ingenieria de Software")
           != std::string::npos);
     CHECK(texto.find("Adrian Joaquin Naum") != std::string::npos);

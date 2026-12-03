@@ -52,7 +52,7 @@ const std::vector<std::pair<std::string, std::string>>& PantallaAcercaDe::datosD
     // tiene que vivir mas que la llamada).
     static const std::vector<std::pair<std::string, std::string>> datos = {
         {"Sistema", "Sistema de Turnos Medicos"},
-        {"Carrera", "Analisis de Sistemas, segundo anio"},
+        {"Carrera", "Análisis de Sistemas, segundo año"},
         {"Trabajo Practico", "Trabajo Practico Final de Ingenieria de Software"},
         {"Autor", "Adrian Joaquin Naum"}
     };
