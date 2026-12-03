@@ -1,9 +1,11 @@
 #pragma once
 
 #include "exceptions/ExcepcionesSistema.h"
+#include "utils/Fecha.h"
 #include "utils/Utils.h"
 
 #include <cstddef>
+#include <optional>
 #include <ostream>
 #include <stdexcept>
 #include <string>
@@ -62,6 +64,17 @@ public:
     const std::string& getEmail() const { return email; }
     const std::string& getTelefono() const { return telefono; }
     bool esActivo() const { return activo; }
+    const std::optional<Fecha>& getFechaNacimiento() const { return fechaNacimiento; }
+    bool tieneFechaNacimiento() const { return fechaNacimiento.has_value(); }
+    std::string fechaNacimientoTexto() const {
+        return fechaNacimiento ? fechaNacimiento->aTexto() : std::string();
+    }
+    std::optional<int> calcularEdad(const Fecha& referencia) const {
+        if (!fechaNacimiento || referencia < *fechaNacimiento) {
+            return std::nullopt;
+        }
+        return fechaNacimiento->aniosCumplidos(referencia);
+    }
 
     // --- Setters con validacion: lanzan `DatoInvalidoException` ---
     // Con excepcion es IMPOSIBLE olvidarse de validar: el llamador no puede
@@ -99,6 +112,21 @@ public:
     }
 
     void setActivo(bool v) { activo = v; }
+
+    void setFechaNacimiento(const Fecha& v, const Fecha& referencia) {
+        if (!Fecha::esFechaDeNacimientoValida(v.anio, v.mes, v.dia)) {
+            throw DatoInvalidoException("fechaNacimiento", v.aTexto(),
+                                        "se esperaba una fecha de nacimiento valida");
+        }
+        if (referencia < v) {
+            throw DatoInvalidoException("fechaNacimiento", v.aTexto(),
+                                        "la fecha de nacimiento no puede ser futura");
+        }
+        validarFechaNacimiento(v, referencia);
+        fechaNacimiento = v;
+    }
+
+    void limpiarFechaNacimiento() { fechaNacimiento.reset(); }
 
     // `esValido()` solo tiene sentido para el objeto construido por defecto
     // (campos vacios -> false), porque los setters ya validan: sirve para
@@ -141,6 +169,41 @@ protected:
     // El id lo asigna el repositorio, no el usuario: por eso es `protected`
     // y no hay un `setId` publico.
     void setId(int id_) { id = id_; }
+
+    // Punto de extension (Template Method) para reglas de edad propias de
+    // cada derivada (por ejemplo, la edad minima de `Medico`).
+    virtual void validarFechaNacimiento(const Fecha&, const Fecha&) const {}
+
+    // Carga la fecha de nacimiento desde un registro persistido sin depender
+    // del reloj del sistema. Una cadena vacia deja el campo sin asignar.
+    void cargarFechaNacimientoDesdeRegistro(const std::string& texto) {
+        const std::string t = Utils::trim(texto);
+        if (t.empty()) {
+            fechaNacimiento.reset();
+            return;
+        }
+        fechaNacimiento = Fecha::desdeTextoNacimiento(t);
+    }
+
+    // Inicializa la fecha de nacimiento desde un constructor: si llega una
+    // fecha de referencia, aplica la validacion completa (incluyendo reglas
+    // de edad y no-futuro); si no llega, valida la fecha en el calendario.
+    void inicializarFechaNacimiento(const std::optional<Fecha>& fechaNacimiento_,
+                                    const std::optional<Fecha>& fechaReferencia_) {
+        if (!fechaNacimiento_) {
+            return;
+        }
+        if (fechaReferencia_) {
+            setFechaNacimiento(*fechaNacimiento_, *fechaReferencia_);
+            return;
+        }
+        if (!Fecha::esFechaDeNacimientoValida(fechaNacimiento_->anio, fechaNacimiento_->mes,
+                                              fechaNacimiento_->dia)) {
+            throw DatoInvalidoException("fechaNacimiento", fechaNacimiento_->aTexto(),
+                                        "se esperaba una fecha de nacimiento valida");
+        }
+        fechaNacimiento = *fechaNacimiento_;
+    }
 
     // Escribe los 6 campos comunes del formato canonico. `protected` para que
     // el `operator<<` de cada derivada los use sin repetir el listado.
@@ -259,4 +322,5 @@ private:
     std::string email;
     std::string telefono;
     bool activo = true;
+    std::optional<Fecha> fechaNacimiento;
 };

@@ -50,23 +50,29 @@ TEST_CASE("el medico escribe el registro canonico", formato_medico_registro) {
     const Medico medico(1, "Garcia", "Ana", "ana.garcia@unlp.edu.ar", "2214556677", "LEG-1042",
                          Especialidad::CARD);
     CHECK(serializar(medico)
-          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD");
+          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD|");
+
+    const Medico conFecha(1, "Garcia", "Ana", "ana.garcia@unlp.edu.ar", "2214556677", "LEG-1042",
+                          Especialidad::CARD, Fecha(1980, 5, 14), Fecha(2026, 5, 14));
+    CHECK(serializar(conFecha)
+          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD|1980-05-14");
 }
 
 TEST_CASE("el paciente escribe el registro canonico", formato_paciente_registro) {
     const Paciente paciente(7, "Lopez", "Martin", "martin.lopez@unlp.edu.ar", "2214889900",
                              "20391001");
-    // EL CAMPO OPCIONAL VIAJA SIEMPRE, AUNQUE ESTE VACIO: el registro tiene
+    // LOS CAMPOS OPCIONALES VIAJAN SIEMPRE, AUNQUE ESTEN VACIOS: el registro tiene
     // que tener la misma cantidad de campos que el esquema.
     CHECK(serializar(paciente)
-          == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|");
+          == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001||");
 
-    // Y con contenido, el campo va con su texto.
+    // Y con contenido, los campos van con su texto.
     const Paciente conObservaciones(7, "Lopez", "Martin", "martin.lopez@unlp.edu.ar",
-                                     "2214889900", "20391001", "alergia a la penicilina");
+                                     "2214889900", "20391001", "alergia a la penicilina",
+                                     Fecha(1995, 8, 20), Fecha(2026, 5, 14));
     CHECK(serializar(conObservaciones)
           == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|"
-             "alergia a la penicilina");
+             "alergia a la penicilina|1995-08-20");
 }
 
 TEST_CASE("el turno escribe el registro canonico", formato_turno_registro) {
@@ -80,12 +86,12 @@ TEST_CASE("el turno escribe el registro canonico", formato_turno_registro) {
 
 TEST_CASE("el round trip del medico conserva todos los campos", formato_medico_round_trip) {
     const Medico original(1, "Garcia", "Ana", "ana.garcia@unlp.edu.ar", "2214556677", "LEG-1042",
-                           Especialidad::CARD);
+                           Especialidad::CARD, Fecha(1982, 3, 10), Fecha(2026, 5, 14));
     const std::string registro = serializar(original);
 
     // Campo por campo del registro escrito.
     const std::vector<std::string> campos = Utils::separar(registro, '|');
-    CHECK(campos.size() == 8);
+    CHECK(campos.size() == 9);
     CHECK(campos[0] == "1");
     CHECK(campos[1] == original.getNombre());
     CHECK(campos[2] == original.getApellido());
@@ -94,6 +100,7 @@ TEST_CASE("el round trip del medico conserva todos los campos", formato_medico_r
     CHECK(campos[5] == "1");
     CHECK(campos[6] == original.getLegajo());
     CHECK(campos[7] == codigoDe(original.getEspecialidad()));
+    CHECK(campos[8] == original.fechaNacimientoTexto());
 
     // Campo por campo del objeto releido: sin usar `operator==`.
     const Medico releido = Medico::fromRegistro(registro);
@@ -105,15 +112,17 @@ TEST_CASE("el round trip del medico conserva todos los campos", formato_medico_r
     CHECK(releido.esActivo() == original.esActivo());
     CHECK(releido.getLegajo() == original.getLegajo());
     CHECK(releido.getEspecialidad() == original.getEspecialidad());
+    CHECK(releido.getFechaNacimiento() == original.getFechaNacimiento());
 }
 
 TEST_CASE("el round trip del paciente conserva todos los campos", formato_paciente_round_trip) {
     const Paciente original(7, "Lopez", "Martin", "martin.lopez@unlp.edu.ar", "2214889900",
-                             "20391001", "obsesion de control");
+                             "20391001", "obsesion de control", Fecha(1990, 7, 15),
+                             Fecha(2026, 5, 14));
     const std::string registro = serializar(original);
 
     const std::vector<std::string> campos = Utils::separar(registro, '|');
-    CHECK(campos.size() == 8);
+    CHECK(campos.size() == 9);
     CHECK(campos[0] == "7");
     CHECK(campos[1] == original.getNombre());
     CHECK(campos[2] == original.getApellido());
@@ -122,6 +131,7 @@ TEST_CASE("el round trip del paciente conserva todos los campos", formato_pacien
     CHECK(campos[5] == "1");
     CHECK(campos[6] == original.getDni());
     CHECK(campos[7] == original.getObservaciones());
+    CHECK(campos[8] == original.fechaNacimientoTexto());
 
     const Paciente releido = Paciente::fromRegistro(registro);
     CHECK(releido.getId() == original.getId());
@@ -132,6 +142,7 @@ TEST_CASE("el round trip del paciente conserva todos los campos", formato_pacien
     CHECK(releido.esActivo() == original.esActivo());
     CHECK(releido.getDni() == original.getDni());
     CHECK(releido.getObservaciones() == original.getObservaciones());
+    CHECK(releido.getFechaNacimiento() == original.getFechaNacimiento());
 }
 
 TEST_CASE("el round trip del turno conserva todos los campos", formato_turno_round_trip) {
@@ -180,29 +191,32 @@ TEST_CASE("el esquema y el registro tienen la misma cantidad de campos", formato
           == Utils::separar(serializar(turno), '|').size());
 
     // Y que el esquema diga las mismas cosas que el registro.
-    CHECK(Medico::esquema() == "id|nombre|apellido|email|telefono|activo|legajo|especialidad");
-    CHECK(Paciente::esquema() == "id|nombre|apellido|email|telefono|activo|dni|observaciones");
+    CHECK(Medico::esquema()
+          == "id|nombre|apellido|email|telefono|activo|legajo|especialidad|fechaNacimiento");
+    CHECK(Paciente::esquema()
+          == "id|nombre|apellido|email|telefono|activo|dni|observaciones|fechaNacimiento");
     CHECK(Turno::esquema()
           == "id|idMedico|idPaciente|codigoEspecialidad|fecha|hora|duracionMin|consultorio|estado|idTurnoReemplazante");
 }
 
 // EL ESQUEMA ANTERIOR DE CADA ENTIDAD
 //
-// El esquema que el tipo TENIA en la version anterior del formato (la v2).
-// El loader lo usa para leer los archivos v2: por eso el del paciente NO
-// tiene `observaciones` y los de medico y turno son los mismos que los
-// actuales (su esquema no cambio entre v2 y v3).
-TEST_CASE("el esquema anterior de cada entidad es el de la version 2", formato_esquema_anterior) {
-    CHECK(Paciente::esquemaAnterior() == "id|nombre|apellido|email|telefono|activo|dni");
-    CHECK(Medico::esquemaAnterior() == Medico::esquema());
+// El esquema que el tipo TENIA en la version anterior del formato (la v3).
+// El loader lo usa para leer los archivos v3: por eso los de paciente y
+// medico NO tienen `fechaNacimiento`, mientras que el de turno no cambio.
+TEST_CASE("el esquema anterior de cada entidad es el de la version 3", formato_esquema_anterior) {
+    CHECK(Paciente::esquemaAnterior()
+          == "id|nombre|apellido|email|telefono|activo|dni|observaciones");
+    CHECK(Medico::esquemaAnterior()
+          == "id|nombre|apellido|email|telefono|activo|legajo|especialidad");
     CHECK(Turno::esquemaAnterior() == Turno::esquema());
 
-    // El esquema anterior tiene UN campo menos: el que se sumo despues.
+    // El esquema anterior de paciente y medico tiene UN campo menos.
     CHECK(Utils::separar(Paciente::esquemaAnterior(), '|').size()
           == Utils::separar(Paciente::esquema(), '|').size() - 1);
+    CHECK(Utils::separar(Medico::esquemaAnterior(), '|').size()
+          == Utils::separar(Medico::esquema(), '|').size() - 1);
 
-    // Y los de medico y turno son IGUALES al actual: no cambiaron.
-    CHECK(Medico::esquemaAnterior() == "id|nombre|apellido|email|telefono|activo|legajo|especialidad");
     CHECK(Turno::esquemaAnterior()
           == "id|idMedico|idPaciente|codigoEspecialidad|fecha|hora|duracionMin|consultorio|estado|idTurnoReemplazante");
 }
@@ -215,17 +229,15 @@ TEST_CASE("fromRegistro lanza con una cantidad de campos incorrecta", formato_ca
     CHECK(lanzaConCampo([] { Turno::fromRegistro("14|3|7|TRAU|2026-10-08|09:00|60|A-3|Activo"); },
                         "registro"));
 
-    // Sobran campos.
+    // Sobran campos (10 campos para medico o paciente, 11 para turno).
     CHECK(lanzaConCampo([] {
                 Medico::fromRegistro(
-                    "1|Garcia|Ana|ana@mail.com|2214556677|1|LEG-1042|CARD|extra");
+                    "1|Garcia|Ana|ana@mail.com|2214556677|1|LEG-1042|CARD|1980-01-01|extra");
             },
             "registro"));
-    // Con 9 campos el paciente tiene UN campo de mas: el `observaciones` es
-    // el septimo, asi que el octavo y el noveno sobran.
     CHECK(lanzaConCampo([] {
                 Paciente::fromRegistro(
-                    "7|Lopez|Martin|a@mail.com|2214889900|1|20391001|algo|extra");
+                    "7|Lopez|Martin|a@mail.com|2214889900|1|20391001|algo|1990-01-01|extra");
             },
             "registro"));
     CHECK(lanzaConCampo([] {
@@ -350,26 +362,35 @@ TEST_CASE("los ejemplos del contrato de formato se parsean", formato_ejemplos) {
     CHECK(medico.getId() == 1);
     CHECK(medico.getLegajo() == "LEG-1042");
     CHECK(medico.getEspecialidad() == Especialidad::CARD);
+    CHECK(!medico.tieneFechaNacimiento());
     CHECK(serializar(medico)
-          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD");
+          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD|");
 
     const Paciente paciente = Paciente::fromRegistro(
         "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001");
     CHECK(paciente.getId() == 7);
     CHECK(paciente.getDni() == "20391001");
-    // El registro de 7 campos es del formato ANTERIOR: las observaciones
-    // quedan vacias y el campo se escribe igual (con su separador).
     CHECK(paciente.getObservaciones().empty());
+    CHECK(!paciente.tieneFechaNacimiento());
     CHECK(serializar(paciente)
-          == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|");
+          == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001||");
 
-    // Y el de 8 campos (el formato actual) trae las observaciones.
+    // Y el de 8 campos (el formato v3) trae las observaciones y sin fecha.
     const Paciente conObservaciones = Paciente::fromRegistro(
         "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|control cada 6 meses");
     CHECK(conObservaciones.getObservaciones() == "control cada 6 meses");
+    CHECK(!conObservaciones.tieneFechaNacimiento());
     CHECK(serializar(conObservaciones)
           == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|"
-             "control cada 6 meses");
+             "control cada 6 meses|");
+
+    // Y el de 9 campos (v4) trae la fecha de nacimiento.
+    const Paciente conFecha = Paciente::fromRegistro(
+        "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|control cada 6 meses|1992-04-10");
+    CHECK(conFecha.fechaNacimientoTexto() == "1992-04-10");
+    CHECK(serializar(conFecha)
+          == "7|Lopez|Martin|martin.lopez@unlp.edu.ar|2214889900|1|20391001|"
+             "control cada 6 meses|1992-04-10");
 
     const Turno turno = Turno::fromRegistro("14|3|7|TRAU|2026-10-08|09:00|60|A-3|Activo|-1");
     CHECK(turno.getId() == 14);
@@ -382,9 +403,10 @@ TEST_CASE("un registro con finales de linea de Windows se parsea igual", formato
     // En Windows el archivo se escribe con "\r\n": el "\r" pegado al ultimo
     // campo no puede romper el parseo (por eso `Utils::separar` recorta).
     const std::string registro =
-        "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD\r\n";
+        "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD|1980-05-14\r\n";
     const Medico medico = Medico::fromRegistro(registro);
     CHECK(medico.getEspecialidad() == Especialidad::CARD);
+    CHECK(medico.fechaNacimientoTexto() == "1980-05-14");
     CHECK(serializar(medico)
-          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD");
+          == "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|LEG-1042|CARD|1980-05-14");
 }

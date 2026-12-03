@@ -107,16 +107,16 @@ TEST_CASE("los criterios de pacientes devuelven las mismas coincidencias que ant
     if (!porId.empty()) {
         CHECK(porId[0].first == 2);
         // LA FILA COMPLETA DE LA ENTIDAD (id, nombre, apellido, email,
-        // telefono, dni, estado y observaciones).
-        CHECK(porId[0].second.size() == 8);
+        // telefono, dni, estado, observaciones, fecha nacimiento y edad).
+        CHECK(porId[0].second.size() == 10);
         CHECK(celda(porId[0], 0) == "2");
         CHECK(celda(porId[0], 1) == "Beto");
         CHECK(celda(porId[0], 2) == "Diaz");
         CHECK(celda(porId[0], 5) == "2020392");
         CHECK(celda(porId[0], 6) == "activo");
-        // La celda nueva va AL FINAL y esta vacia (el paciente no tiene
-        // observaciones).
         CHECK(celda(porId[0], 7).empty());
+        CHECK(celda(porId[0], 8).empty());
+        CHECK(celda(porId[0], 9) == "-");
     }
     // Un id que no existe no devuelve nada.
     CHECK(criterios[0].buscar("9").empty() == true);
@@ -169,8 +169,8 @@ TEST_CASE("los criterios de medicos devuelven las mismas coincidencias que antes
     if (!porId.empty()) {
         CHECK(porId[0].first == 2);
         // LA FILA COMPLETA DE LA ENTIDAD (id, nombre, apellido, email,
-        // telefono, legajo, especialidad y estado).
-        CHECK(porId[0].second.size() == 8);
+        // telefono, legajo, especialidad, estado, fecha nacimiento y edad).
+        CHECK(porId[0].second.size() == 10);
         CHECK(celda(porId[0], 0) == "2");
         CHECK(celda(porId[0], 1) == "Caro");
         CHECK(celda(porId[0], 2) == "Ruiz");
@@ -179,6 +179,8 @@ TEST_CASE("los criterios de medicos devuelven las mismas coincidencias que antes
         // que el usuario lee.
         CHECK(celda(porId[0], 6) == descripcionDe(Especialidad::CARD));
         CHECK(celda(porId[0], 7) == "activo");
+        CHECK(celda(porId[0], 8).empty());
+        CHECK(celda(porId[0], 9) == "-");
     }
     CHECK(criterios[0].buscar("9").empty() == true);
 

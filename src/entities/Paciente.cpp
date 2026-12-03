@@ -13,7 +13,9 @@ Paciente::Paciente(int id_,
                 const std::string& email_,
                 const std::string& telefono_,
                 const std::string& dni_,
-                const std::string& observaciones_) {
+                const std::string& observaciones_,
+                std::optional<Fecha> fechaNacimiento_,
+                std::optional<Fecha> fechaReferencia_) {
     // Se valida a traves de los setters: el constructor no puede dejar una
     // entidad invalida en pie.
     setId(id_);
@@ -23,6 +25,7 @@ Paciente::Paciente(int id_,
     setTelefono(telefono_);
     setDni(dni_);
     setObservaciones(observaciones_);
+    inicializarFechaNacimiento(fechaNacimiento_, fechaReferencia_);
 }
 
 std::string Paciente::getTipo() const {
@@ -107,37 +110,41 @@ std::ostream& operator<<(std::ostream& os, const Paciente& paciente) {
     // El registro tiene la misma cantidad de campos que el esquema: si el
     // `|` final no se escribiera, el archivo tendria una linea con menos
     // campos y el loader la rechazaria.
-    return os << '|' << paciente.dni << '|' << paciente.observaciones;
+    return os << '|' << paciente.dni << '|' << paciente.observaciones << '|'
+              << paciente.fechaNacimientoTexto();
 }
 
 Paciente Paciente::fromRegistro(const std::string& linea) {
     const std::vector<std::string> campos = Utils::separar(linea, '|');
-    // 7 u 8 campos: con 7 (el formato v2) no hay `observaciones` y queda
-    // vacia; con 8 (el formato actual) es el septimo campo.
-    if (campos.size() != CANTIDAD_CAMPOS && campos.size() != CANTIDAD_CAMPOS_ANTERIOR) {
+    // 7 (legado v2), 8 (v3) o 9 (v4) campos.
+    if (campos.size() != CANTIDAD_CAMPOS && campos.size() != CANTIDAD_CAMPOS_ANTERIOR
+        && campos.size() != CANTIDAD_CAMPOS_LEGADO) {
         throw DatoInvalidoException("registro", linea,
-                                    "se esperaban 7 u 8 campos para un paciente y llegaron "
+                                    "se esperaban 7, 8 o 9 campos para un paciente y llegaron "
                                         + std::to_string(campos.size()));
     }
 
     Paciente paciente;
     paciente.leerComunes(campos);
     paciente.setDni(campos[6]);
-    if (campos.size() == CANTIDAD_CAMPOS) {
+    if (campos.size() >= CANTIDAD_CAMPOS_ANTERIOR) {
         paciente.setObservaciones(campos[7]);
+    }
+    if (campos.size() == CANTIDAD_CAMPOS) {
+        paciente.cargarFechaNacimientoDesdeRegistro(campos[8]);
     }
     return paciente;
 }
 
 std::string Paciente::esquema() {
-    return "id|nombre|apellido|email|telefono|activo|dni|observaciones";
+    return "id|nombre|apellido|email|telefono|activo|dni|observaciones|fechaNacimiento";
 }
 
 std::string Paciente::esquemaAnterior() {
-    // EL ESQUEMA DE LA v2: EL MISMO QUE EL DE HOY, MENOS `observaciones`
+    // EL ESQUEMA DE LA v3: EL MISMO QUE EL DE HOY, MENOS `fechaNacimiento`
     //
     // Es el esquema que el paciente tenia antes de que el campo existiera:
-    // el loader lo usa para leer los archivos v2 (que se leen con las
-    // `observaciones` vacias).
-    return "id|nombre|apellido|email|telefono|activo|dni";
+    // el loader lo usa para leer los archivos v3 (que se leen sin fecha de
+    // nacimiento).
+    return "id|nombre|apellido|email|telefono|activo|dni|observaciones";
 }

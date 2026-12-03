@@ -3,6 +3,7 @@
 #include "entities/Persona.h"
 
 #include <cstddef>
+#include <optional>
 #include <ostream>
 #include <string>
 
@@ -55,7 +56,9 @@ public:
              const std::string& email_,
              const std::string& telefono_,
              const std::string& dni_,
-             const std::string& observaciones_ = "");
+             const std::string& observaciones_ = "",
+             std::optional<Fecha> fechaNacimiento_ = std::nullopt,
+             std::optional<Fecha> fechaReferencia_ = std::nullopt);
 
     std::string getTipo() const override;
 
@@ -73,17 +76,16 @@ public:
     // Parsea un registro canonico. Lanza `DatoInvalidoException` si la linea
     // esta mal formada o si tiene una cantidad de campos incorrecta.
     //
-    // Acepta 7 u 8 campos: con 7 (el formato v2) el campo `observaciones`
-    // queda vacio, y con 8 (el formato actual) es el septimo.
+    // Acepta 7 (legado v2), 8 (v3 sin `fechaNacimiento`) o 9 campos (v4).
     static Paciente fromRegistro(const std::string& linea);
 
     // Nombres de los campos del formato canonico, separados por '|'.
     static std::string esquema();
 
-    // Nombres de los campos del formato ANTERIOR (la v2), separados por '|'.
+    // Nombres de los campos del formato ANTERIOR (la v3), separados por '|'.
     //
-    // Es el esquema que el paciente TENIA antes del campo `observaciones`:
-    // el loader lo usa para leer los archivos v2 sin rechazarlos.
+    // Es el esquema que el paciente TENIA antes del campo `fechaNacimiento`:
+    // el loader lo usa para leer los archivos v3 sin rechazarlos.
     static std::string esquemaAnterior();
 
     // --- Limites de los campos, con nombre ---
@@ -102,11 +104,14 @@ public:
     static constexpr std::size_t OBSERVACIONES_LONGITUD_MAXIMA = 200;
 
 private:
-    // La cantidad de campos del formato ACTUAL (con `observaciones`).
-    static constexpr std::size_t CANTIDAD_CAMPOS = 8;
+    // La cantidad de campos del formato ACTUAL (v4, con `fechaNacimiento`).
+    static constexpr std::size_t CANTIDAD_CAMPOS = 9;
 
-    // La cantidad de campos del formato ANTERIOR (sin `observaciones`).
-    static constexpr std::size_t CANTIDAD_CAMPOS_ANTERIOR = 7;
+    // La cantidad de campos del formato ANTERIOR (v3, sin `fechaNacimiento`).
+    static constexpr std::size_t CANTIDAD_CAMPOS_ANTERIOR = 8;
+
+    // La cantidad de campos del formato LEGADO (v2, sin `observaciones`).
+    static constexpr std::size_t CANTIDAD_CAMPOS_LEGADO = 7;
 
     static bool dniValido(const std::string& v);
 

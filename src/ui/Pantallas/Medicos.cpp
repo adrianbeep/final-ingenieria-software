@@ -6,6 +6,8 @@
 #include "repositories/IRepositorioBajaLogica.h"
 #include "services/ServicioTurnos.h"
 #include "ui/CriteriosDePersonas.h"
+#include "ui/Reloj.h"
+#include "utils/Fecha.h"
 
 #include <cstddef>
 #include <functional>
@@ -148,6 +150,11 @@ CrudPersonas<Medico>::Config configDeMedicos(RepositorioMedicos& repositorio,
          })},
         {"legajo", "", validadorDelCampo([](Medico& medico, const std::string& texto) {
              medico.setLegajo(texto);
+         })},
+        {"fecha nacimiento", "",
+         validadorDelCampo([](Medico& medico, const std::string& texto) {
+             const Fecha fecha = Fecha::desdeTextoNacimiento(texto);
+             medico.setFechaNacimiento(fecha, hoyDelSistema());
          })}};
 
     // EL SELECTOR DE LA ESPECIALIDAD
@@ -193,13 +200,15 @@ CrudPersonas<Medico>::Config configDeMedicos(RepositorioMedicos& repositorio,
     // EL CONSTRUCTOR DE LA ENTIDAD
     //
     // El vector que llega es [id, nombre, apellido, email, telefono, legajo,
-    // especialidad]: el id va adelante porque lo PROPONE el repositorio (o es
-    // el id de la entidad que se esta modificando) y nunca lo escribe el
-    // usuario. La especialidad llega como CODIGO (la elige el selector) y se
-    // traduce al catalogo.
+    // fechaNacimiento, especialidad]: el id va adelante porque lo PROPONE el
+    // repositorio (o es el id de la entidad que se esta modificando) y nunca
+    // lo escribe el usuario. La especialidad llega al final como CODIGO (la
+    // elige el selector) y se traduce al catalogo.
     config.construir = [](const std::vector<std::string>& valores) {
+        const Fecha hoy = hoyDelSistema();
         return Medico(std::stoi(valores[0]), valores[1], valores[2], valores[3], valores[4],
-                        valores[5], especialidadDesdeCodigo(valores[6]));
+                      valores[5], especialidadDesdeCodigo(valores[7]),
+                      Fecha::desdeTextoNacimiento(valores[6]), hoy);
     };
 
     config.esActivo = [](const Medico& medico) { return medico.esActivo(); };

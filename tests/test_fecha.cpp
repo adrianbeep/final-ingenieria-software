@@ -274,3 +274,68 @@ TEST_CASE("nombreDiaSemana con un indice invalido lanza DatoInvalidoException",
         CHECK(error.valor == std::to_string(indice));
     }
 }
+
+TEST_CASE("esFechaDeNacimientoValida acepta desde 1900 y respeta bisiestos",
+          fecha_nacimiento_es_valida) {
+    // Extremo inferior: 1900 es valido, 1899 no.
+    CHECK(Fecha::esFechaDeNacimientoValida(1900, 1, 1));
+    CHECK(!Fecha::esFechaDeNacimientoValida(1899, 12, 31));
+    // Bisiestos validos (divisible por 400 y divisible por 4).
+    CHECK(Fecha::esFechaDeNacimientoValida(2000, 2, 29));
+    CHECK(Fecha::esFechaDeNacimientoValida(1996, 2, 29));
+    // 1900 es divisible por 100 pero no por 400: 29 de febrero no existe.
+    CHECK(!Fecha::esFechaDeNacimientoValida(1900, 2, 29));
+    CHECK(Fecha::esFechaDeNacimientoValida(1900, 2, 28));
+    // Extremo superior y fechas inexistentes.
+    CHECK(Fecha::esFechaDeNacimientoValida(2100, 12, 31));
+    CHECK(!Fecha::esFechaDeNacimientoValida(2101, 1, 1));
+    CHECK(!Fecha::esFechaDeNacimientoValida(1985, 4, 31));
+    CHECK(!Fecha::esFechaDeNacimientoValida(1985, 13, 1));
+}
+
+TEST_CASE("desdeTextoNacimiento parsea fechas anteriores al 2000 y rechaza invalidas",
+          fecha_desde_texto_nacimiento) {
+    const Fecha fecha = Fecha::desdeTextoNacimiento("1985-05-14");
+    CHECK(fecha.anio == 1985);
+    CHECK(fecha.mes == 5);
+    CHECK(fecha.dia == 14);
+    CHECK(fecha.aTexto() == "1985-05-14");
+
+    const Fecha limite = Fecha::desdeTextoNacimiento("  1900-01-01  ");
+    CHECK(limite == Fecha(1900, 1, 1));
+
+    const std::string invalidas[] = {
+        "1899-12-31",
+        "1900-02-29",
+        "1985-04-31",
+        "14/05/1985",
+        "basura",
+        ""
+    };
+    for (const std::string& texto : invalidas) {
+        const ErrorCapturado error = capturarError(
+            [&] { (void)Fecha::desdeTextoNacimiento(texto); });
+        CHECK(error.lanzo);
+        CHECK(!error.lanzoOtraExcepcion);
+        CHECK(error.campo == "fechaNacimiento");
+    }
+}
+
+TEST_CASE("aniosCumplidos calcula la edad antes, en y despues del cumpleanos",
+          fecha_anios_cumplidos) {
+    const Fecha nacimiento(1990, 6, 15);
+    // Dia anterior al cumpleanos: todavia no cumplio (diff - 1).
+    CHECK(nacimiento.aniosCumplidos(Fecha(2026, 6, 14)) == 35);
+    // Dia exacto del cumpleanos (diff).
+    CHECK(nacimiento.aniosCumplidos(Fecha(2026, 6, 15)) == 36);
+    // Dia posterior al cumpleanos (diff).
+    CHECK(nacimiento.aniosCumplidos(Fecha(2026, 6, 16)) == 36);
+
+    // Nacido un 29 de febrero evaluado en un anio no bisiesto:
+    // el 28 de febrero aun no paso el 29, el 1 de marzo ya paso.
+    const Fecha bisiesto(2000, 2, 29);
+    CHECK(bisiesto.aniosCumplidos(Fecha(2025, 2, 28)) == 24);
+    CHECK(bisiesto.aniosCumplidos(Fecha(2025, 3, 1)) == 25);
+    // Y en un anio bisiesto, el 29 de febrero cumple exacto.
+    CHECK(bisiesto.aniosCumplidos(Fecha(2024, 2, 29)) == 24);
+}

@@ -1107,7 +1107,7 @@ void elegirEnElBuscador(ui::CrudPersonas<T>& pantalla, const std::string& texto)
 Paciente pacienteDePrueba(int id, const std::string& nombre, const std::string& apellido,
                       const std::string& dni) {
     return Paciente(id, nombre, apellido, nombre + "." + apellido + "@unlp.edu.ar", "2214556677",
-                  dni);
+                  dni, "", Fecha(1990, 5, 14));
 }
 
 } // namespace
@@ -1161,6 +1161,10 @@ TEST_CASE("registrar un paciente lo deja en el repositorio", crud_registrar) {
     escribir(motor, "2214556677");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(motor, "2020391");
+    // Saltar observaciones (opcional) y completar fecha nacimiento.
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "1992-07-15");
 
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
 
@@ -1175,6 +1179,7 @@ TEST_CASE("registrar un paciente lo deja en el repositorio", crud_registrar) {
         CHECK(pacientes[0].getEmail() == "ana.gomez@unlp.edu.ar");
         CHECK(pacientes[0].getTelefono() == "2214556677");
         CHECK(pacientes[0].getDni() == "2020391");
+        CHECK(pacientes[0].fechaNacimientoTexto() == "1992-07-15");
     }
 
     // El mensaje de exito tiene el formato de la aplicacion.
@@ -1266,6 +1271,9 @@ TEST_CASE("apretar Enter muchas veces en un campo vacio no cierra la aplicacion"
     escribir(motor, "2214556677");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(motor, "2020391");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "1992-07-15");
 
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
 
@@ -1904,7 +1912,7 @@ struct EscenarioMedicos {
 Medico medicoDePrueba(int id, const std::string& nombre, const std::string& apellido,
                           const std::string& legajo) {
     return Medico(id, nombre, apellido, nombre + "." + apellido + "@unlp.edu.ar", "2214556677",
-                    legajo, Especialidad::GAST);
+                    legajo, Especialidad::GAST, Fecha(1980, 5, 14));
 }
 
 // La linea del selector donde esta la opcion ELEGIDA (la que tiene la marca
@@ -2006,6 +2014,8 @@ TEST_CASE("registrar un medico elige la especialidad de una lista",
     escribir(motor, "2214556677");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(motor, "LEG-1001");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "1985-03-20");
 
     // SE CONFIRMA EL FORMULARIO: SE ABRE EL SELECTOR.
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
@@ -5900,15 +5910,15 @@ void escribirSemilla(const std::filesystem::path& base) {
     std::filesystem::create_directories(semilla, error);
 
     escribirArchivo(semilla / "pacientes.dat",
-                    "#PACIENTES|3|1\n"
-                    "id|nombre|apellido|email|telefono|activo|dni|observaciones\n"
-                    "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|2020391|\n");
+                    "#PACIENTES|4|1\n"
+                    "id|nombre|apellido|email|telefono|activo|dni|observaciones|fechaNacimiento\n"
+                    "1|Garcia|Ana|ana.garcia@unlp.edu.ar|2214556677|1|2020391||1985-04-12\n");
     escribirArchivo(semilla / "medicos.dat",
-                    "#MEDICOS|3|1\n"
-                    "id|nombre|apellido|email|telefono|activo|legajo|especialidad\n"
-                    "1|Gomez|Laura|laura.gomez@unlp.edu.ar|2214556677|1|LEG-1001|CARD\n");
+                    "#MEDICOS|4|1\n"
+                    "id|nombre|apellido|email|telefono|activo|legajo|especialidad|fechaNacimiento\n"
+                    "1|Gomez|Laura|laura.gomez@unlp.edu.ar|2214556677|1|LEG-1001|CARD|1979-03-14\n");
     escribirArchivo(semilla / "turnos.dat",
-                    "#TURNOS|3|1\n"
+                    "#TURNOS|4|1\n"
                     "id|idMedico|idPaciente|codigoEspecialidad|fecha|hora|duracionMin|consultorio|"
                     "estado|idTurnoReemplazante\n"
                     "1|1|1|CARD|2027-03-10|10:00|45|A-1|Activo|-1\n");
@@ -7756,6 +7766,72 @@ TEST_CASE("el listado de turnos y la agenda del calendario soportan scroll verti
     ui::Theme::recargarEntorno();
 }
 
+TEST_CASE("registrar un medico menor de 18 muestra error y con edad valida muestra su edad en listado y ficha",
+           crud_medicos_edad_minima_y_mostrar_edad) {
+    EscenarioMedicos escenario("crud_medicos_edad_minima_y_mostrar_edad");
+    ui::CrudPersonas<Medico>& motor = *escenario.puntero;
+
+    const Fecha hoy = hoyDelSistema();
+    const Fecha nacimientoMenor(hoy.anio - 10, 1, 1);
+    const Fecha nacimientoAdulto(1985, 5, 14);
+    const std::string edadEsperada = std::to_string(nacimientoAdulto.aniosCumplidos(hoy));
+
+    motor.manejar(eventoCaracter('1'));
+    CHECK(motor.vista() == "Formulario");
+
+    escribir(motor, "Ana");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "Gomez");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "ana.gomez@unlp.edu.ar");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "2214556677");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "LEG-1001");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, nacimientoMenor.aTexto());
+
+    // Al confirmar con fecha < 18, permanece en el formulario, muestra error y no crea el medico.
+    motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(motor.vista() == "Formulario");
+    CHECK(motor.vistaTextoPlano().find("18") != std::string::npos);
+    CHECK(escenario.medicos.listar().empty());
+
+    // Se corrige la fecha de nacimiento por una adulta valida y se completa el alta.
+    for (std::size_t i = 0; i < nacimientoMenor.aTexto().size(); ++i) {
+        motor.manejar(eventoTecla(ui::TipoTecla::Retroceso));
+    }
+    escribir(motor, nacimientoAdulto.aTexto());
+    motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(motor.vista() == "Selector");
+
+    motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(motor.vista() == "Menu");
+    CHECK(escenario.contexto.mensaje().texto() == "OK  Medico #1 registrado.");
+
+    Medico medico;
+    CHECK(escenario.medicos.buscarPorId(1, medico) == true);
+    CHECK(medico.fechaNacimientoTexto() == nacimientoAdulto.aTexto());
+
+    // En Listado aparece la columna edad y la edad calculada del medico.
+    motor.manejar(eventoCaracter('4'));
+    CHECK(motor.vista() == "Listado");
+    const std::string listado = motor.vistaTextoPlano();
+    CHECK(listado.find(nacimientoAdulto.aTexto()) != std::string::npos);
+    CHECK(listado.find(edadEsperada) != std::string::npos);
+
+    // En Ficha tambien se muestran la fecha de nacimiento y la edad calculada.
+    motor.manejar(eventoTecla(ui::TipoTecla::Escape));
+    motor.manejar(eventoCaracter('6'));
+    CHECK(motor.vista() == "Busqueda");
+    elegirEnElBuscador(motor, "Gomez");
+    CHECK(motor.vista() == "Ficha");
+    const std::string ficha = motor.vistaTextoPlano();
+    CHECK(ficha.find("Ficha de medico #1") != std::string::npos);
+    CHECK(ficha.find(nacimientoAdulto.aTexto()) != std::string::npos);
+    CHECK(ficha.find(edadEsperada) != std::string::npos);
+}
+
 // ---------------------------------------------------------------------------
 // LIMPIEZA DEL MENSAJE AL NAVEGAR
 // ---------------------------------------------------------------------------
@@ -7841,6 +7917,9 @@ TEST_CASE("entrar a una nueva subvista en CRUD limpia el mensaje anterior",
     escribir(motor, "2214556677");
     motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
     escribir(motor, "2020391");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "1990-05-15");
     motor.manejar(eventoTecla(ui::TipoTecla::Enter));
     CHECK(motor.vista() == "Menu");
     CHECK(escenario.contexto.mensaje().texto() == "OK  Paciente #1 registrado.");

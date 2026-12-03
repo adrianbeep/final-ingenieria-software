@@ -7,8 +7,10 @@
 #include "repositories/RepositorioPacientes.h"
 #include "ui/CriterioBusqueda.h"
 #include "ui/IdDesdeTexto.h"
+#include "ui/Reloj.h"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,15 +66,18 @@ namespace ui {
 inline const std::vector<std::string>& cabecerasDePacientes() {
     static const std::vector<std::string> cabeceras = {"id", "nombre", "apellido", "email",
                                                         "telefono", "dni", "estado",
-                                                        "observaciones"};
+                                                        "observaciones", "fecha nacimiento",
+                                                        "edad"};
     return cabeceras;
 }
 
 // LA FILA DE UN PACIENTE
 //
 // Son las celdas, en el orden de las cabeceras: `id`, `nombre`, `apellido`,
-// `email`, `telefono`, `dni`, `estado` y `observaciones`.
+// `email`, `telefono`, `dni`, `estado`, `observaciones`, `fecha nacimiento`
+// y `edad` (calculada dinamicamente).
 inline std::vector<std::string> filaDePaciente(const Paciente& paciente) {
+    const std::optional<int> edad = paciente.calcularEdad(hoyDelSistema());
     return {std::to_string(paciente.getId()),
             paciente.getNombre(),
             paciente.getApellido(),
@@ -80,7 +85,9 @@ inline std::vector<std::string> filaDePaciente(const Paciente& paciente) {
             paciente.getTelefono(),
             paciente.getDni(),
             paciente.esActivo() ? "activo" : "inactivo",
-            paciente.getObservaciones()};
+            paciente.getObservaciones(),
+            paciente.fechaNacimientoTexto(),
+            edad ? std::to_string(*edad) : "-"};
 }
 
 // EL BUSCADOR DE PACIENTES
@@ -113,18 +120,20 @@ inline const std::string& pistaDelBuscadorDePacientes() {
 inline const std::vector<std::string>& cabecerasDeMedicos() {
     static const std::vector<std::string> cabeceras = {"id", "nombre", "apellido", "email",
                                                         "telefono", "legajo", "especialidad",
-                                                        "estado"};
+                                                        "estado", "fecha nacimiento", "edad"};
     return cabeceras;
 }
 
 // LA FILA DE UN MEDICO
 //
 // Son las celdas, en el orden de las cabeceras: `id`, `nombre`, `apellido`,
-// `email`, `telefono`, `legajo`, `especialidad` y `estado`.
+// `email`, `telefono`, `legajo`, `especialidad`, `estado`,
+// `fecha nacimiento` y `edad` (calculada dinamicamente).
 //
 // La especialidad se muestra con su DESCRIPCION ("Cardiologia"), que es lo
 // que el usuario lee: el CODIGO ("CARD") es el dato que viaja en el archivo.
 inline std::vector<std::string> filaDeMedico(const Medico& medico) {
+    const std::optional<int> edad = medico.calcularEdad(hoyDelSistema());
     return {std::to_string(medico.getId()),
             medico.getNombre(),
             medico.getApellido(),
@@ -132,7 +141,9 @@ inline std::vector<std::string> filaDeMedico(const Medico& medico) {
             medico.getTelefono(),
             medico.getLegajo(),
             descripcionDe(medico.getEspecialidad()),
-            medico.esActivo() ? "activo" : "inactivo"};
+            medico.esActivo() ? "activo" : "inactivo",
+            medico.fechaNacimientoTexto(),
+            edad ? std::to_string(*edad) : "-"};
 }
 
 // EL BUSCADOR DE MEDICOS

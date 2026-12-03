@@ -400,3 +400,67 @@ TEST_CASE("las entidades se copian y se mueven (Regla de Cinco)", entidades_regl
     const Paciente pacienteCopia(paciente);
     CHECK(pacienteCopia.getDni() == "20391001");
 }
+
+TEST_CASE("Paciente::setFechaNacimiento acepta fechas validas no futuras y calcula edad",
+          entidades_paciente_fecha_nacimiento) {
+    const Fecha hoy(2026, 6, 15);
+    Paciente paciente = pacienteDePrueba();
+
+    // Recien nacido (0 anios).
+    paciente.setFechaNacimiento(Fecha(2026, 6, 15), hoy);
+    CHECK(paciente.tieneFechaNacimiento());
+    CHECK(paciente.fechaNacimientoTexto() == "2026-06-15");
+    CHECK(paciente.calcularEdad(hoy).has_value());
+    CHECK(*paciente.calcularEdad(hoy) == 0);
+
+    // Nino: dia anterior a cumplir 10 y dia exacto de cumplir 10.
+    paciente.setFechaNacimiento(Fecha(2016, 6, 16), hoy);
+    CHECK(paciente.calcularEdad(hoy).has_value());
+    CHECK(*paciente.calcularEdad(hoy) == 9);
+
+    paciente.setFechaNacimiento(Fecha(2016, 6, 15), hoy);
+    CHECK(paciente.calcularEdad(hoy).has_value());
+    CHECK(*paciente.calcularEdad(hoy) == 10);
+
+    // Adulto nacido antes del 2000.
+    paciente.setFechaNacimiento(Fecha(1985, 5, 14), hoy);
+    CHECK(paciente.calcularEdad(hoy).has_value());
+    CHECK(*paciente.calcularEdad(hoy) == 41);
+
+    // Fecha futura: se rechaza con DatoInvalidoException.
+    CHECK(lanzaConCampo([&] { paciente.setFechaNacimiento(Fecha(2026, 6, 16), hoy); },
+                        "fechaNacimiento"));
+    // Fecha inexistente / fuera de rango: tambien se rechaza.
+    CHECK(lanzaConCampo([&] { paciente.setFechaNacimiento(Fecha(1899, 12, 31), hoy); },
+                        "fechaNacimiento"));
+    CHECK(lanzaConCampo([&] { paciente.setFechaNacimiento(Fecha(1900, 2, 29), hoy); },
+                        "fechaNacimiento"));
+}
+
+TEST_CASE("Medico::setFechaNacimiento exige al menos 18 anios y rechaza fechas futuras",
+          entidades_medico_fecha_nacimiento) {
+    const Fecha hoy(2026, 6, 15);
+    Medico medico = medicoDePrueba();
+
+    // 17 anios y 364 dias (un dia antes de cumplir 18): se rechaza.
+    CHECK(lanzaConCampo([&] { medico.setFechaNacimiento(Fecha(2008, 6, 16), hoy); },
+                        "fechaNacimiento"));
+    // Menor de edad: se rechaza.
+    CHECK(lanzaConCampo([&] { medico.setFechaNacimiento(Fecha(2015, 1, 1), hoy); },
+                        "fechaNacimiento"));
+    // Fecha futura: se rechaza.
+    CHECK(lanzaConCampo([&] { medico.setFechaNacimiento(Fecha(2026, 6, 16), hoy); },
+                        "fechaNacimiento"));
+
+    // Cumple 18 exacto en la fecha de referencia: se acepta.
+    medico.setFechaNacimiento(Fecha(2008, 6, 15), hoy);
+    CHECK(medico.tieneFechaNacimiento());
+    CHECK(medico.fechaNacimientoTexto() == "2008-06-15");
+    CHECK(medico.calcularEdad(hoy).has_value());
+    CHECK(*medico.calcularEdad(hoy) == 18);
+
+    // Adulto mayor de 18: calcula la edad correctamente.
+    medico.setFechaNacimiento(Fecha(1980, 5, 14), hoy);
+    CHECK(medico.calcularEdad(hoy).has_value());
+    CHECK(*medico.calcularEdad(hoy) == 46);
+}
