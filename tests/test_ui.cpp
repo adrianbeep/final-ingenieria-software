@@ -7755,3 +7755,103 @@ TEST_CASE("el listado de turnos y la agenda del calendario soportan scroll verti
     borrarNoColor();
     ui::Theme::recargarEntorno();
 }
+
+// ---------------------------------------------------------------------------
+// LIMPIEZA DEL MENSAJE AL NAVEGAR
+// ---------------------------------------------------------------------------
+
+TEST_CASE("limpiarMensaje deja el contexto con el mensaje vacio",
+           contexto_limpiar_mensaje) {
+    EscenarioCierre escenario("contexto_limpiar_mensaje");
+
+    escenario.contexto.mostrarMensaje(ui::Mensaje::exito("Paciente #1 registrado."));
+    CHECK(escenario.contexto.mensaje().esExito());
+    CHECK(escenario.contexto.mensaje().esVacio() == false);
+
+    escenario.contexto.limpiarMensaje();
+    CHECK(escenario.contexto.mensaje().esVacio());
+    CHECK(escenario.contexto.mensaje().texto().empty());
+}
+
+TEST_CASE("ir y volver en la aplicacion limpian el mensaje previo",
+           aplicacion_navegacion_limpia_mensaje) {
+    EscenarioCierre escenario("aplicacion_navegacion_limpia_mensaje");
+
+    escenario.aplicacion.ir([](ui::Aplicacion& app) {
+        return std::make_unique<ui::Pantallas::MenuPrincipal>(app);
+    });
+    escenario.contexto.mostrarMensaje(ui::Mensaje::exito("Tema Claro."));
+    CHECK(escenario.contexto.mensaje().esExito());
+
+    // Al entrar a una pantalla nueva con `ir()`, el mensaje anterior se limpia.
+    escenario.aplicacion.ir([&](ui::Aplicacion& app) {
+        return ui::Pantallas::crearPantallaCalendario(
+            app, escenario.pacientes, escenario.medicos, escenario.servicio, Fecha(2027, 3, 10));
+    });
+    CHECK(escenario.contexto.mensaje().esVacio());
+
+    // Al volver a la pantalla anterior con `volver()`, el mensaje tambien se limpia.
+    escenario.contexto.mostrarMensaje(ui::Mensaje::exito("2 turno(s) en 2027-03."));
+    CHECK(escenario.contexto.mensaje().esExito());
+    escenario.aplicacion.volver();
+    CHECK(escenario.contexto.mensaje().esVacio());
+    CHECK(escenario.aplicacion.textoPlanoActual().find("OK ") == std::string::npos);
+}
+
+TEST_CASE("volver desde una subvista del calendario limpia el mensaje de turnos",
+           calendario_volver_subvista_limpia_mensaje) {
+    EscenarioCierre escenario("calendario_volver_subvista_limpia_mensaje");
+    escenario.aplicacion.ir([](ui::Aplicacion& app) {
+        return std::make_unique<ui::Pantallas::MenuPrincipal>(app);
+    });
+    ui::Pantallas::PantallaCalendario calendario(escenario.aplicacion, escenario.pacientes,
+                                                 escenario.medicos, escenario.servicio,
+                                                 Fecha(2027, 3, 10));
+
+    // Ver mes: 2027 -> 3 -> Grilla.
+    calendario.manejar(eventoCaracter('1'));
+    CHECK(calendario.vista() == "Anio");
+    escribir(calendario, "2027");
+    calendario.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(calendario.vista() == "Mes");
+    escribir(calendario, "3");
+    calendario.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(calendario.vista() == "Grilla");
+    CHECK(escenario.contexto.mensaje().texto() == "OK  0 turno(s) en 2027-03.");
+
+    // Al volver de la grilla al menu del calendario con Escape, el mensaje se limpia.
+    calendario.manejar(eventoTecla(ui::TipoTecla::Escape));
+    CHECK(calendario.vista() == "Menu");
+    CHECK(escenario.contexto.mensaje().esVacio());
+}
+
+TEST_CASE("entrar a una nueva subvista en CRUD limpia el mensaje anterior",
+           crud_entrar_subvista_limpia_mensaje) {
+    Escenario escenario("crud_entrar_subvista_limpia_mensaje");
+    ui::CrudPersonas<Paciente>& motor = *escenario.puntero;
+
+    // Registrar un paciente deja el mensaje de exito visible en el menu.
+    motor.manejar(eventoCaracter('1'));
+    escribir(motor, "Ana");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "Gomez");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "ana.gomez@unlp.edu.ar");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "2214556677");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "2020391");
+    motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(motor.vista() == "Menu");
+    CHECK(escenario.contexto.mensaje().texto() == "OK  Paciente #1 registrado.");
+
+    // Entrar a otra subvista (Modificar -> buscador) limpia el mensaje anterior.
+    motor.manejar(eventoCaracter('2'));
+    CHECK(motor.vista() == "Busqueda");
+    CHECK(escenario.contexto.mensaje().esVacio());
+
+    // Volver con Escape desde el buscador mantiene el mensaje limpio.
+    motor.manejar(eventoTecla(ui::TipoTecla::Escape));
+    CHECK(motor.vista() == "Menu");
+    CHECK(escenario.contexto.mensaje().esVacio());
+}

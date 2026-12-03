@@ -448,7 +448,10 @@ CrudPersonas<T>::CrudPersonas(Aplicacion& app, IRepositorio<T>& repositorio,
     _menu.agregar('1', "Registrar " + _config.singular, [this]() { iniciarRegistro(); });
     _menu.agregar('2', "Modificar " + _config.singular, [this]() { iniciarModificacion(); });
     _menu.agregar('3', "Baja / Reactivar", [this]() { iniciarBaja(); });
-    _menu.agregar('4', "Listar todos", [this]() { irA(Vista::Listado); });
+    _menu.agregar('4', "Listar todos", [this]() {
+        _aplicacion.contexto().limpiarMensaje();
+        irA(Vista::Listado);
+    });
     _menu.agregar('5', "Buscar", [this]() { abrirCriterio(); });
     _menu.agregar('6', _config.opcionFicha, [this]() { iniciarFicha(); });
     _menu.agregar('0', "Volver", [this]() { volverAtras(); });
@@ -583,12 +586,15 @@ void CrudPersonas<T>::volverAtras() {
             _aplicacion.volver();
             return;
         case Vista::Confirmar:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Busqueda);
             return;
         case Vista::ConfirmarEjemplo:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Listado);
             return;
         default:
+            _aplicacion.contexto().limpiarMensaje();
             irA(Vista::Menu);
             return;
     }
@@ -726,6 +732,7 @@ bool CrudPersonas<T>::manejarSelector(const Evento& evento) {
     // `Escape` sube al formulario, con todo lo que el usuario escribio
     // intacto.
     if (esTeclaEscape(evento)) {
+        _aplicacion.contexto().limpiarMensaje();
         irA(Vista::Formulario);
         return true;
     }
@@ -928,6 +935,7 @@ bool CrudPersonas<T>::manejarConfirmacion(const Evento& evento) {
         ejecutarBaja();
     } else {
         // Si NO confirma, se vuelve a la vista anterior (la del buscador).
+        _aplicacion.contexto().limpiarMensaje();
         irA(Vista::Busqueda);
     }
     return true;
@@ -994,6 +1002,7 @@ void CrudPersonas<T>::pedirCargaDeEjemplo() {
     // La confirmacion se dibuja en unas filas conocidas: se lo dice para que
     // su hit-testing del raton funcione.
     _confirmacionEjemplo->definirFilaInicial(FILA_INICIAL_CONFIRMACION);
+    _aplicacion.contexto().limpiarMensaje();
     irA(Vista::ConfirmarEjemplo);
 }
 
@@ -1042,6 +1051,7 @@ bool CrudPersonas<T>::manejarConfirmacionEjemplo(const Evento& evento) {
         ejecutarCargaDeEjemplo();
     } else {
         // Si NO confirma, se vuelve al listado sin hacer nada.
+        _aplicacion.contexto().limpiarMensaje();
         irA(Vista::Listado);
     }
     return true;
@@ -1053,6 +1063,7 @@ bool CrudPersonas<T>::manejarConfirmacionEjemplo(const Evento& evento) {
 
 template <class T>
 void CrudPersonas<T>::iniciarRegistro() {
+    _aplicacion.contexto().limpiarMensaje();
     _modoFormulario = ModoFormulario::Registro;
     _entidad.reset();
 
@@ -1099,6 +1110,7 @@ void CrudPersonas<T>::iniciarFicha() {
 
 template <class T>
 void CrudPersonas<T>::abrirBuscador(Accion accion) {
+    _aplicacion.contexto().limpiarMensaje();
     _accion = accion;
     _buscador = std::make_unique<Buscador>(
         "Buscar " + _config.singular,
@@ -1432,6 +1444,7 @@ void CrudPersonas<T>::ejecutarBaja() {
 
 template <class T>
 void CrudPersonas<T>::abrirCriterio() {
+    _aplicacion.contexto().limpiarMensaje();
     irA(Vista::Criterio);
 }
 

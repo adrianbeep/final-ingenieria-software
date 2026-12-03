@@ -19,10 +19,12 @@ void Aplicacion::ir(Fabrica fabrica) {
     if (!fabrica) {
         return;
     }
+    _contexto.limpiarMensaje();
     _pila.push_back(fabrica(*this));
 }
 
 void Aplicacion::volver() {
+    _contexto.limpiarMensaje();
     if (_pila.size() <= 1) {
         // No hay a donde volver: se termina el ciclo. Es el caso de `Escape`
         // en la pantalla de arriba del todo.
