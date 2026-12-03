@@ -41,6 +41,21 @@ namespace Pantallas {
 
 class MenuPrincipal : public Pantalla {
 public:
+    // La fila de la pantalla donde se dibuja la PRIMERA opcion del menu.
+    //
+    // El hit-testing del raton compara la fila del clic con
+    // `FILA_INICIAL + i`. Se expone como constante publica para que los tests
+    // y el dibujo compartan exactamente el mismo desplazamiento vertical:
+    //   - filas 0..4:  banner superior (borde doble, altura 5)
+    //   - fila  5:     separacion (altura 1)
+    //   - filas 6..9:  fila de 4 tarjetas KPI (borde redondeado, altura 4)
+    //   - fila  10:    separacion (altura 1)
+    //   - fila  11:    borde superior de la caja de modulos
+    //   - fila  12:    encabezado "MODULOS DEL SISTEMA"
+    //   - fila  13:    separador
+    //   - filas 14..22: las 9 opciones del menu (una por linea)
+    static constexpr int FILA_INICIAL = 14;
+
     explicit MenuPrincipal(Aplicacion& aplicacion);
 
     std::string titulo() const override;
@@ -49,13 +64,6 @@ public:
     std::string textoPlano() const override;
 
 private:
-    // La fila de la pantalla donde se dibuja la PRIMERA opcion del menu.
-    //
-    // El hit-testing del raton es una comparacion de la fila del clic con
-    // `FILA_INICIAL + i`. Si el dibujo cambia (un encabezado mas, un
-    // separador mas), este numero tiene que cambiar con el.
-    static constexpr int FILA_INICIAL = 2;
-
     void abrirPacientes();
     void abrirMedicos();
     void abrirTurnos();
@@ -65,7 +73,12 @@ private:
     void abrirAcercaDe();
     void abrirTema();
 
-    ftxui::Element encabezado() const;
+    ftxui::Element bannerSuperior() const;
+    ftxui::Element tarjetaKpi(const std::string& etiqueta,
+                              const std::string& valor,
+                              Rol rol) const;
+    ftxui::Element filaKpis() const;
+    ftxui::Element cajaModulos() const;
     ftxui::Element lineaOpcion(int indice) const;
     ftxui::Element lineaMensaje() const;
 

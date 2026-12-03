@@ -7401,13 +7401,20 @@ TEST_CASE("el digito de una opcion de menu va con el color de realce",
     ui::Pantallas::MenuPrincipal menu(escenario.aplicacion);
 
     const ftxui::Screen lienzo = pantallaDe(menu.renderizar());
-    const int fila = filaQueEmpiezaCon(lienzo, "  1.");
-    CHECK(fila >= 0);
-    if (fila >= 0) {
+    const int fila = ui::Pantallas::MenuPrincipal::FILA_INICIAL;
+    int colDigito = -1;
+    for (int x = 0; x < lienzo.dimx(); ++x) {
+        if (lienzo.PixelAt(x, fila).character == "1") {
+            colDigito = x;
+            break;
+        }
+    }
+    CHECK(colDigito >= 0);
+    if (colDigito >= 0) {
         // EL DIGITO
-        CHECK(lienzo.PixelAt(2, fila).foreground_color == ui::aFtxui(*tema.realce()));
+        CHECK(lienzo.PixelAt(colDigito, fila).foreground_color == ui::aFtxui(*tema.realce()));
         // Y LA ETIQUETA CON EL COLOR POR DEFECTO
-        CHECK(lienzo.PixelAt(5, fila).foreground_color == ftxui::Color::Default);
+        CHECK(lienzo.PixelAt(colDigito + 3, fila).foreground_color == ftxui::Color::Default);
     }
 }
 
@@ -7947,4 +7954,129 @@ TEST_CASE("entrar a una nueva subvista en CRUD limpia el mensaje anterior",
     motor.manejar(eventoTecla(ui::TipoTecla::Escape));
     CHECK(motor.vista() == "Menu");
     CHECK(escenario.contexto.mensaje().esVacio());
+}
+
+TEST_CASE("el dashboard del menu principal muestra KPIs reales, fecha, descripciones y hit-testing",
+           menu_principal_dashboard_kpis_y_hit_testing) {
+    borrarNoColor();
+    ui::Theme::recargarEntorno();
+
+    EscenarioCierre escenario("menu_principal_dashboard_kpis_y_hit_testing");
+
+    // 3 medicos (2 activos, 1 inactivo) -> "2 / 3"
+    escenario.medicos.alta(
+        medicoConEspecialidad(1, "Beto", "Perez", "LEG-2001", Especialidad::CARD));
+    escenario.medicos.alta(
+        medicoConEspecialidad(2, "Dani", "Ruiz", "LEG-2002", Especialidad::CARD));
+    escenario.medicos.alta(
+        medicoConEspecialidad(3, "Lia", "Paz", "LEG-2003", Especialidad::CARD));
+    escenario.medicos.bajaLogica(3);
+
+    // 2 pacientes (1 activo, 1 inactivo) -> "1 / 2"
+    escenario.pacientes.alta(pacienteDePrueba(1, "Ana", "Gomez", "30111222"));
+    escenario.pacientes.alta(pacienteDePrueba(2, "Caro", "Sosa", "30111223"));
+    escenario.pacientes.bajaLogica(2);
+
+    // 3 turnos: 1 activo hoy, 1 activo otro dia, 1 cancelado hoy -> ACTIVOS = 2, HOY = 1
+    const Fecha hoy = ui::hoyDelSistema();
+    const Fecha otroDia = (hoy == Fecha(2027, 6, 15)) ? Fecha(2027, 6, 16) : Fecha(2027, 6, 15);
+    escenario.turnos.alta(
+        Turno(1, 1, 1, Especialidad::CARD, hoy, Hora(10, 0), 30, "C1", EstadoTurno::Activo));
+    escenario.turnos.alta(
+        Turno(2, 2, 1, Especialidad::CARD, otroDia, Hora(11, 0), 30, "C2", EstadoTurno::Activo));
+    escenario.turnos.alta(
+        Turno(3, 1, 1, Especialidad::CARD, hoy, Hora(12, 0), 30, "C1", EstadoTurno::Cancelado));
+
+    ui::Pantallas::MenuPrincipal menu(escenario.aplicacion);
+    const ftxui::Screen lienzo = pantallaDe(menu.renderizar(), 120, 40);
+
+    std::string contenidoCompleto;
+    for (int y = 0; y < lienzo.dimy(); ++y) {
+        for (int x = 0; x < lienzo.dimx(); ++x) {
+            const std::string& ch = lienzo.PixelAt(x, y).character;
+            contenidoCompleto += ch.empty() ? " " : ch;
+        }
+        contenidoCompleto += '\n';
+    }
+
+    // Banner con fecha en formato argentino
+    CHECK(contenidoCompleto.find("Fecha: " + hoy.aTextoArgentino()) != std::string::npos);
+
+    // Las 4 tarjetas KPI con sus valores reales
+    CHECK(contenidoCompleto.find("MEDICOS ACTIVOS") != std::string::npos);
+    CHECK(contenidoCompleto.find("2 / 3") != std::string::npos);
+    CHECK(contenidoCompleto.find("PACIENTES ACTIVOS") != std::string::npos);
+    CHECK(contenidoCompleto.find("1 / 2") != std::string::npos);
+    CHECK(contenidoCompleto.find("TURNOS ACTIVOS") != std::string::npos);
+    CHECK(contenidoCompleto.find("TURNOS HOY") != std::string::npos);
+
+    // Verificar valores en la fila de valores de las KPI (fila 8)
+    CHECK(columnaDe(lienzo, 8, "2 / 3") >= 0);
+    CHECK(columnaDe(lienzo, 8, "1 / 2") >= 0);
+    CHECK(columnaDe(lienzo, 8, "2") >= 0);
+    CHECK(columnaDe(lienzo, 8, "1") >= 0);
+
+    // Caja de modulos y descripciones
+    CHECK(contenidoCompleto.find("MODULOS DEL SISTEMA") != std::string::npos);
+    CHECK(contenidoCompleto.find("Altas, bajas, modificaciones y fichas") != std::string::npos);
+    CHECK(contenidoCompleto.find("Cerrar la aplicacion") != std::string::npos);
+
+    // Las filas de las opciones coinciden exactamente con FILA_INICIAL + i
+    const int filaBase = ui::Pantallas::MenuPrincipal::FILA_INICIAL;
+    CHECK(columnaDe(lienzo, filaBase, "1. Pacientes") >= 0);
+    CHECK(columnaDe(lienzo, filaBase + 1, "2. Medicos") >= 0);
+    CHECK(columnaDe(lienzo, filaBase + 8, "0. Salir") >= 0);
+
+    // Hit-testing de raton: clic fuera de opciones (separador) no se consume
+    ui::Evento clicFuera;
+    clicFuera.boton = ui::BotonMouse::Izquierdo;
+    clicFuera.x = 5;
+    clicFuera.y = filaBase - 1;
+    CHECK(menu.manejar(clicFuera) == false);
+
+    // Clic en filaBase + 1 abre Medicos
+    ui::Evento clicMedicos;
+    clicMedicos.boton = ui::BotonMouse::Izquierdo;
+    clicMedicos.x = 5;
+    clicMedicos.y = filaBase + 1;
+    CHECK(menu.manejar(clicMedicos) == true);
+    CHECK(escenario.aplicacion.textoPlanoActual().find("MEDICOS") != std::string::npos);
+
+    // Clic en filaBase + 8 dispara Salir
+    ui::Pantallas::MenuPrincipal menuSalir(escenario.aplicacion);
+    ui::Evento clicSalir;
+    clicSalir.boton = ui::BotonMouse::Izquierdo;
+    clicSalir.x = 5;
+    clicSalir.y = filaBase + 8;
+    CHECK(menuSalir.manejar(clicSalir) == true);
+    CHECK(escenario.aplicacion.saliendo() == true);
+}
+
+TEST_CASE("registrar un paciente con fecha de nacimiento futura (edad negativa) muestra error",
+           crud_pacientes_rechaza_fecha_nacimiento_futura) {
+    Escenario escenario("crud_pacientes_rechaza_fecha_nacimiento_futura");
+    ui::CrudPersonas<Paciente>& motor = *escenario.puntero;
+
+    const Fecha hoy = ui::hoyDelSistema();
+    const Fecha futura(hoy.anio + 1, 6, 15);
+
+    motor.manejar(eventoCaracter('1'));
+    CHECK(motor.vista() == "Formulario");
+
+    escribir(motor, "Ana");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "Gomez");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "ana.gomez@gmail.com");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "2235001122");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, "30111222");
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    motor.manejar(eventoTecla(ui::TipoTecla::Tabulador));
+    escribir(motor, futura.aTextoArgentino());
+
+    motor.manejar(eventoTecla(ui::TipoTecla::Enter));
+    CHECK(motor.vista() == "Formulario");
+    CHECK(escenario.pacientes.listar().empty());
 }
